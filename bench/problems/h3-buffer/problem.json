@@ -1,0 +1,29 @@
+{
+  "tier": "hard",
+  "title": "Editor buffer with undo/redo",
+  "team": "web",
+  "source": "ts/buffer.ts",
+  "module": "buffer",
+  "api": [
+    "pub struct TextBuffer { /* private fields */ }",
+    "impl TextBuffer {",
+    "    pub fn new(initial: &str) -> TextBuffer;",
+    "    pub fn get_text(&self) -> String;",
+    "    pub fn insert(&mut self, offset: i64, s: &str) -> Result<(), String>;",
+    "    pub fn delete(&mut self, start: i64, end: i64) -> Result<String, String>;",
+    "    pub fn replace(&mut self, start: i64, end: i64, s: &str) -> Result<String, String>;",
+    "    pub fn undo(&mut self) -> bool;",
+    "    pub fn redo(&mut self) -> bool;",
+    "    pub fn line_col(&self, offset: i64) -> Result<(i64, i64), String>;",
+    "    pub fn offset_of(&self, line: i64, col: i64) -> Result<i64, String>;",
+    "    pub fn word_at(&self, offset: i64) -> Result<String, String>;",
+    "}"
+  ],
+  "traps": [
+    "offsets count UTF-16 code units, not bytes or chars",
+    "an edit inside a surrogate pair splits an emoji into lone surrogates a Rust String cannot hold",
+    "JS \\w is ASCII-only; Rust regex \\w is Unicode",
+    "undo/redo after interleaved edits, and redo cleared by a new edit",
+    "column clamping in offsetOf"
+  ]
+}

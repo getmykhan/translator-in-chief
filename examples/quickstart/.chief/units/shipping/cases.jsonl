@@ -1,0 +1,377 @@
+{"$chief": {"elapsed_ns": 269425, "source": "py/shipping.py", "source_sha256": "45ae9222f3103197e21b26371184804231c44dc4b47d1d48ecc93bdddc8fb9a5", "version": 1}}
+{"call": {"args": [1000, "standard"], "fn": "quote_cents"}, "expect": {"ok": 499}}
+{"call": {"args": [1001, "standard"], "fn": "quote_cents"}, "expect": {"ok": 584}}
+{"call": {"args": [1500, "express"], "fn": "quote_cents"}, "expect": {"ok": 1384}}
+{"call": {"args": [1501, "express"], "fn": "quote_cents"}, "expect": {"ok": 1469}}
+{"call": {"args": [0, "standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-5, 3], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [10, 0], "fn": "parcels"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [10, -1], "fn": "parcels"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [0, 7], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [6211, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [7741, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1689}}
+{"call": {"args": [9907, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [19847, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3729}}
+{"call": {"args": [14986, "express"], "fn": "quote_cents"}, "expect": {"ok": 3679}}
+{"call": {"args": [913, "standard"], "fn": "quote_cents"}, "expect": {"ok": 499}}
+{"call": {"args": [15544, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [1, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-1, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [14114, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [3011, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [5135, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [9930, "express"], "fn": "quote_cents"}, "expect": {"ok": 2829}}
+{"call": {"args": [5980, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [9674, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [77, "standard"], "fn": "quote_cents"}, "expect": {"ok": 499}}
+{"call": {"args": [-99, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-99, "standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-1, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [7097, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1604}}
+{"call": {"args": [-100, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-100, "standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [0, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [1455, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [5406, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [13417, "express"], "fn": "quote_cents"}, "expect": {"ok": 3424}}
+{"call": {"args": [3276, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [190, "standard"], "fn": "quote_cents"}, "expect": {"ok": 499}}
+{"call": {"args": [20000, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3729}}
+{"call": {"args": [17661, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3389}}
+{"call": {"args": [9818, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2029}}
+{"call": {"args": [17821, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [9997, "express"], "fn": "quote_cents"}, "expect": {"ok": 2829}}
+{"call": {"args": [6086, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [956, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [9788, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2029}}
+{"call": {"args": [6229, "express"], "fn": "quote_cents"}, "expect": {"ok": 2234}}
+{"call": {"args": [19999, "express"], "fn": "quote_cents"}, "expect": {"ok": 4529}}
+{"call": {"args": [17646, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [9389, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [4342, "express"], "fn": "quote_cents"}, "expect": {"ok": 1894}}
+{"call": {"args": [10358, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [18925, "express"], "fn": "quote_cents"}, "expect": {"ok": 4359}}
+{"call": {"args": [2727, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [16492, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3134}}
+{"call": {"args": [7651, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [14538, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [3040, "express"], "fn": "quote_cents"}, "expect": {"ok": 1724}}
+{"call": {"args": [7738, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [9323, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [17171, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-99, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [9303, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-100, "express"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [17687, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [4159, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1094}}
+{"call": {"args": [-99, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [0, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [9573, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-100, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [8550, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1859}}
+{"call": {"args": [10052, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2114}}
+{"call": {"args": [2209, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [15181, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [19999, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [14240, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-100, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [19438, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [17334, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3304}}
+{"call": {"args": [13745, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2709}}
+{"call": {"args": [15509, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [7637, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [-99, "express"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [4403, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1094}}
+{"call": {"args": [16394, "express"], "fn": "quote_cents"}, "expect": {"ok": 3934}}
+{"call": {"args": [10811, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [6410, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1434}}
+{"call": {"args": [1, "express"], "fn": "quote_cents"}, "expect": {"ok": 1299}}
+{"call": {"args": [267, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [6841, "express"], "fn": "quote_cents"}, "expect": {"ok": 2319}}
+{"call": {"args": [15227, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [3444, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [16064, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [19325, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [12370, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2454}}
+{"call": {"args": [14767, "express"], "fn": "quote_cents"}, "expect": {"ok": 3679}}
+{"call": {"args": [17503, "express"], "fn": "quote_cents"}, "expect": {"ok": 4189}}
+{"call": {"args": [12135, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2454}}
+{"call": {"args": [17715, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [186, "express"], "fn": "quote_cents"}, "expect": {"ok": 1299}}
+{"call": {"args": [5181, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1264}}
+{"call": {"args": [972, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [12254, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2454}}
+{"call": {"args": [8811, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1859}}
+{"call": {"args": [4686, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [11296, "express"], "fn": "quote_cents"}, "expect": {"ok": 3084}}
+{"call": {"args": [9633, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [12875, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [12525, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [5284, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1264}}
+{"call": {"args": [10650, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2199}}
+{"call": {"args": [14967, "express"], "fn": "quote_cents"}, "expect": {"ok": 3679}}
+{"call": {"args": [16682, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [17445, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [5677, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [6452, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [11224, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [1544, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [2667, "standard"], "fn": "quote_cents"}, "expect": {"ok": 839}}
+{"call": {"args": [3970, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [19676, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3729}}
+{"call": {"args": [18198, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [19999, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [5392, "express"], "fn": "quote_cents"}, "expect": {"ok": 2064}}
+{"call": {"args": [13315, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [5067, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1264}}
+{"call": {"args": [8351, "express"], "fn": "quote_cents"}, "expect": {"ok": 2574}}
+{"call": {"args": [11208, "express"], "fn": "quote_cents"}, "expect": {"ok": 3084}}
+{"call": {"args": [7515, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [14405, "express"], "fn": "quote_cents"}, "expect": {"ok": 3594}}
+{"call": {"args": [7020, "express"], "fn": "quote_cents"}, "expect": {"ok": 2404}}
+{"call": {"args": [1856, "standard"], "fn": "quote_cents"}, "expect": {"ok": 669}}
+{"call": {"args": [6148, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [15651, "express"], "fn": "quote_cents"}, "expect": {"ok": 3849}}
+{"call": {"args": [0, "express"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [13154, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [13724, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [1830, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [19963, "express"], "fn": "quote_cents"}, "expect": {"ok": 4529}}
+{"call": {"args": [4094, "express"], "fn": "quote_cents"}, "expect": {"ok": 1894}}
+{"call": {"args": [14545, "express"], "fn": "quote_cents"}, "expect": {"ok": 3679}}
+{"call": {"args": [20000, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [15498, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [7842, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [19999, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3729}}
+{"call": {"args": [13194, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [20000, "express"], "fn": "quote_cents"}, "expect": {"ok": 4529}}
+{"call": {"args": [8711, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [17115, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [1, "standard"], "fn": "quote_cents"}, "expect": {"ok": 499}}
+{"call": {"args": [8776, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [14012, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [1580, "standard"], "fn": "quote_cents"}, "expect": {"ok": 669}}
+{"call": {"args": [12667, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [8597, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [3311, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [2256, "express"], "fn": "quote_cents"}, "expect": {"ok": 1554}}
+{"call": {"args": [7309, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [20000, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [8047, "standard"], "fn": "quote_cents"}, "expect": {"ok": 1774}}
+{"call": {"args": [19999, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [5600, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [10947, "express"], "fn": "quote_cents"}, "expect": {"ok": 2999}}
+{"call": {"args": [13133, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [18656, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3559}}
+{"call": {"args": [8923, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [5785, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [15326, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [8588, "express"], "fn": "quote_cents"}, "expect": {"ok": 2659}}
+{"call": {"args": [3123, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [1, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [1570, "standard"], "fn": "quote_cents"}, "expect": {"ok": 669}}
+{"call": {"args": [2200, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [18753, "express"], "fn": "quote_cents"}, "expect": {"ok": 4359}}
+{"call": {"args": [11967, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [13431, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2624}}
+{"call": {"args": [19793, "standard"], "fn": "quote_cents"}, "expect": {"ok": 3729}}
+{"call": {"args": [19259, "express"], "fn": "quote_cents"}, "expect": {"ok": 4444}}
+{"call": {"args": [8523, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [10207, "standard"], "fn": "quote_cents"}, "expect": {"ok": 2114}}
+{"call": {"args": [12985, ""], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [6372, "overnight"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [15674, "Standard"], "fn": "quote_cents"}, "expect": {"err": "QuoteError"}}
+{"call": {"args": [273, 2999], "fn": "parcels"}, "expect": {"ok": [273]}}
+{"call": {"args": [9000, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100]}}
+{"call": {"args": [-2444, 2016], "fn": "parcels"}, "expect": {"ok": [1588]}}
+{"call": {"args": [6358, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 96]}}
+{"call": {"args": [-2999, 2659], "fn": "parcels"}, "expect": {"ok": [2319]}}
+{"call": {"args": [3627, 2803], "fn": "parcels"}, "expect": {"ok": [2803, 824]}}
+{"call": {"args": [5025, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 25]}}
+{"call": {"args": [9000, 1977], "fn": "parcels"}, "expect": {"ok": [1977, 1977, 1977, 1977, 1092]}}
+{"call": {"args": [3279, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 47]}}
+{"call": {"args": [8999, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 3000, 2999]}}
+{"call": {"args": [8999, 1655], "fn": "parcels"}, "expect": {"ok": [1655, 1655, 1655, 1655, 1655, 724]}}
+{"call": {"args": [-984, 2839], "fn": "parcels"}, "expect": {"ok": [1855]}}
+{"call": {"args": [1241, 2029], "fn": "parcels"}, "expect": {"ok": [1241]}}
+{"call": {"args": [-2999, 100], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [6139, 2508], "fn": "parcels"}, "expect": {"ok": [2508, 2508, 1123]}}
+{"call": {"args": [-2153, 1756], "fn": "parcels"}, "expect": {"ok": [1359]}}
+{"call": {"args": [8001, 2441], "fn": "parcels"}, "expect": {"ok": [2441, 2441, 2441, 678]}}
+{"call": {"args": [-2096, 3000], "fn": "parcels"}, "expect": {"ok": [904]}}
+{"call": {"args": [8999, 299], "fn": "parcels"}, "expect": {"ok": [299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 299, 29]}}
+{"call": {"args": [8776, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 90]}}
+{"call": {"args": [8999, 1757], "fn": "parcels"}, "expect": {"ok": [1757, 1757, 1757, 1757, 1757, 214]}}
+{"call": {"args": [1, 1278], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [-1, 2999], "fn": "parcels"}, "expect": {"ok": [2998]}}
+{"call": {"args": [4040, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 40]}}
+{"call": {"args": [-1246, 2999], "fn": "parcels"}, "expect": {"ok": [1753]}}
+{"call": {"args": [6557, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 57]}}
+{"call": {"args": [8999, 2994], "fn": "parcels"}, "expect": {"ok": [2994, 2994, 2994, 17]}}
+{"call": {"args": [6250, 1839], "fn": "parcels"}, "expect": {"ok": [1839, 1839, 1839, 733]}}
+{"call": {"args": [0, 1842], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [-1, 3000], "fn": "parcels"}, "expect": {"ok": [2999]}}
+{"call": {"args": [-577, 501], "fn": "parcels"}, "expect": {"ok": [425]}}
+{"call": {"args": [1117, 1100], "fn": "parcels"}, "expect": {"ok": [1100, 17]}}
+{"call": {"args": [-799, 100], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [1595, 2277], "fn": "parcels"}, "expect": {"ok": [1595]}}
+{"call": {"args": [9000, 273], "fn": "parcels"}, "expect": {"ok": [273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 273, 264]}}
+{"call": {"args": [9000, 814], "fn": "parcels"}, "expect": {"ok": [814, 814, 814, 814, 814, 814, 814, 814, 814, 814, 814, 46]}}
+{"call": {"args": [-1731, 2827], "fn": "parcels"}, "expect": {"ok": [1096]}}
+{"call": {"args": [6535, 2292], "fn": "parcels"}, "expect": {"ok": [2292, 2292, 1951]}}
+{"call": {"args": [-2999, 2500], "fn": "parcels"}, "expect": {"ok": [2001]}}
+{"call": {"args": [-882, 1119], "fn": "parcels"}, "expect": {"ok": [237]}}
+{"call": {"args": [3694, 684], "fn": "parcels"}, "expect": {"ok": [684, 684, 684, 684, 684, 274]}}
+{"call": {"args": [3811, 1956], "fn": "parcels"}, "expect": {"ok": [1956, 1855]}}
+{"call": {"args": [-741, 427], "fn": "parcels"}, "expect": {"ok": [113]}}
+{"call": {"args": [7951, 1116], "fn": "parcels"}, "expect": {"ok": [1116, 1116, 1116, 1116, 1116, 1116, 1116, 139]}}
+{"call": {"args": [-811, 2417], "fn": "parcels"}, "expect": {"ok": [1606]}}
+{"call": {"args": [2000, 552], "fn": "parcels"}, "expect": {"ok": [552, 552, 552, 344]}}
+{"call": {"args": [2885, 1578], "fn": "parcels"}, "expect": {"ok": [1578, 1307]}}
+{"call": {"args": [880, 169], "fn": "parcels"}, "expect": {"ok": [169, 169, 169, 169, 169, 35]}}
+{"call": {"args": [0, 1172], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [4126, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 26]}}
+{"call": {"args": [4594, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 1594]}}
+{"call": {"args": [8590, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 5]}}
+{"call": {"args": [-2999, 2999], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [8870, 1872], "fn": "parcels"}, "expect": {"ok": [1872, 1872, 1872, 1872, 1382]}}
+{"call": {"args": [4839, 206], "fn": "parcels"}, "expect": {"ok": [206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 101]}}
+{"call": {"args": [-2695, 2905], "fn": "parcels"}, "expect": {"ok": [210]}}
+{"call": {"args": [7212, 2576], "fn": "parcels"}, "expect": {"ok": [2576, 2576, 2060]}}
+{"call": {"args": [6816, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 49]}}
+{"call": {"args": [-1, 2102], "fn": "parcels"}, "expect": {"ok": [2101]}}
+{"call": {"args": [1, 1115], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [-473, 3000], "fn": "parcels"}, "expect": {"ok": [2527]}}
+{"call": {"args": [3750, 1947], "fn": "parcels"}, "expect": {"ok": [1947, 1803]}}
+{"call": {"args": [-2999, 560], "fn": "parcels"}, "expect": {"ok": [361]}}
+{"call": {"args": [6411, 1342], "fn": "parcels"}, "expect": {"ok": [1342, 1342, 1342, 1342, 1043]}}
+{"call": {"args": [5775, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 2775]}}
+{"call": {"args": [1222, 1590], "fn": "parcels"}, "expect": {"ok": [1222]}}
+{"call": {"args": [-2999, 512], "fn": "parcels"}, "expect": {"ok": [73]}}
+{"call": {"args": [4145, 1462], "fn": "parcels"}, "expect": {"ok": [1462, 1462, 1221]}}
+{"call": {"args": [8552, 1293], "fn": "parcels"}, "expect": {"ok": [1293, 1293, 1293, 1293, 1293, 1293, 794]}}
+{"call": {"args": [-3000, 1661], "fn": "parcels"}, "expect": {"ok": [322]}}
+{"call": {"args": [9000, 934], "fn": "parcels"}, "expect": {"ok": [934, 934, 934, 934, 934, 934, 934, 934, 934, 594]}}
+{"call": {"args": [-3000, 2886], "fn": "parcels"}, "expect": {"ok": [2772]}}
+{"call": {"args": [6488, 1261], "fn": "parcels"}, "expect": {"ok": [1261, 1261, 1261, 1261, 1261, 183]}}
+{"call": {"args": [594, 1038], "fn": "parcels"}, "expect": {"ok": [594]}}
+{"call": {"args": [2030, 801], "fn": "parcels"}, "expect": {"ok": [801, 801, 428]}}
+{"call": {"args": [7898, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 3000, 1898]}}
+{"call": {"args": [724, 328], "fn": "parcels"}, "expect": {"ok": [328, 328, 68]}}
+{"call": {"args": [-3000, 3000], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [-3000, 2621], "fn": "parcels"}, "expect": {"ok": [2242]}}
+{"call": {"args": [4772, 981], "fn": "parcels"}, "expect": {"ok": [981, 981, 981, 981, 848]}}
+{"call": {"args": [7702, 579], "fn": "parcels"}, "expect": {"ok": [579, 579, 579, 579, 579, 579, 579, 579, 579, 579, 579, 579, 579, 175]}}
+{"call": {"args": [8783, 684], "fn": "parcels"}, "expect": {"ok": [684, 684, 684, 684, 684, 684, 684, 684, 684, 684, 684, 684, 575]}}
+{"call": {"args": [5239, 620], "fn": "parcels"}, "expect": {"ok": [620, 620, 620, 620, 620, 620, 620, 620, 279]}}
+{"call": {"args": [6660, 2364], "fn": "parcels"}, "expect": {"ok": [2364, 2364, 1932]}}
+{"call": {"args": [-1997, 924], "fn": "parcels"}, "expect": {"ok": [775]}}
+{"call": {"args": [4130, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 30]}}
+{"call": {"args": [-520, 3000], "fn": "parcels"}, "expect": {"ok": [2480]}}
+{"call": {"args": [9000, 2505], "fn": "parcels"}, "expect": {"ok": [2505, 2505, 2505, 1485]}}
+{"call": {"args": [-3000, 2970], "fn": "parcels"}, "expect": {"ok": [2940]}}
+{"call": {"args": [184, 1942], "fn": "parcels"}, "expect": {"ok": [184]}}
+{"call": {"args": [1, 1085], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [6990, 812], "fn": "parcels"}, "expect": {"ok": [812, 812, 812, 812, 812, 812, 812, 812, 494]}}
+{"call": {"args": [-2603, 1521], "fn": "parcels"}, "expect": {"ok": [439]}}
+{"call": {"args": [8539, 1311], "fn": "parcels"}, "expect": {"ok": [1311, 1311, 1311, 1311, 1311, 1311, 673]}}
+{"call": {"args": [-580, 637], "fn": "parcels"}, "expect": {"ok": [57]}}
+{"call": {"args": [1573, 478], "fn": "parcels"}, "expect": {"ok": [478, 478, 478, 139]}}
+{"call": {"args": [9000, 1571], "fn": "parcels"}, "expect": {"ok": [1571, 1571, 1571, 1571, 1571, 1145]}}
+{"call": {"args": [-1, 2350], "fn": "parcels"}, "expect": {"ok": [2349]}}
+{"call": {"args": [8999, 2999], "fn": "parcels"}, "expect": {"ok": [2999, 2999, 2999, 2]}}
+{"call": {"args": [8999, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 10]}}
+{"call": {"args": [-3000, 1187], "fn": "parcels"}, "expect": {"ok": [561]}}
+{"call": {"args": [6938, 2543], "fn": "parcels"}, "expect": {"ok": [2543, 2543, 1852]}}
+{"call": {"args": [1900, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 82]}}
+{"call": {"args": [6520, 1883], "fn": "parcels"}, "expect": {"ok": [1883, 1883, 1883, 871]}}
+{"call": {"args": [292, 1776], "fn": "parcels"}, "expect": {"ok": [292]}}
+{"call": {"args": [1836, 2812], "fn": "parcels"}, "expect": {"ok": [1836]}}
+{"call": {"args": [1, 3000], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [5171, 2175], "fn": "parcels"}, "expect": {"ok": [2175, 2175, 821]}}
+{"call": {"args": [3999, 161], "fn": "parcels"}, "expect": {"ok": [161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 135]}}
+{"call": {"args": [8999, 1467], "fn": "parcels"}, "expect": {"ok": [1467, 1467, 1467, 1467, 1467, 1467, 197]}}
+{"call": {"args": [2730, 2999], "fn": "parcels"}, "expect": {"ok": [2730]}}
+{"call": {"args": [8992, 1349], "fn": "parcels"}, "expect": {"ok": [1349, 1349, 1349, 1349, 1349, 1349, 898]}}
+{"call": {"args": [7379, 2117], "fn": "parcels"}, "expect": {"ok": [2117, 2117, 2117, 1028]}}
+{"call": {"args": [6721, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 3000, 721]}}
+{"call": {"args": [0, 1425], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [-3000, 2999], "fn": "parcels"}, "expect": {"ok": [2998]}}
+{"call": {"args": [2698, 893], "fn": "parcels"}, "expect": {"ok": [893, 893, 893, 19]}}
+{"call": {"args": [-606, 2832], "fn": "parcels"}, "expect": {"ok": [2226]}}
+{"call": {"args": [3524, 2239], "fn": "parcels"}, "expect": {"ok": [2239, 1285]}}
+{"call": {"args": [422, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 22]}}
+{"call": {"args": [8999, 1706], "fn": "parcels"}, "expect": {"ok": [1706, 1706, 1706, 1706, 1706, 469]}}
+{"call": {"args": [5628, 2999], "fn": "parcels"}, "expect": {"ok": [2999, 2629]}}
+{"call": {"args": [3812, 1538], "fn": "parcels"}, "expect": {"ok": [1538, 1538, 736]}}
+{"call": {"args": [7470, 2939], "fn": "parcels"}, "expect": {"ok": [2939, 2939, 1592]}}
+{"call": {"args": [0, 1048], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [7548, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 3000, 1548]}}
+{"call": {"args": [0, 100], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [108, 2038], "fn": "parcels"}, "expect": {"ok": [108]}}
+{"call": {"args": [1, 2059], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [4968, 2099], "fn": "parcels"}, "expect": {"ok": [2099, 2099, 770]}}
+{"call": {"args": [6708, 1647], "fn": "parcels"}, "expect": {"ok": [1647, 1647, 1647, 1647, 120]}}
+{"call": {"args": [5157, 1476], "fn": "parcels"}, "expect": {"ok": [1476, 1476, 1476, 729]}}
+{"call": {"args": [-2166, 1981], "fn": "parcels"}, "expect": {"ok": [1796]}}
+{"call": {"args": [7610, 2999], "fn": "parcels"}, "expect": {"ok": [2999, 2999, 1612]}}
+{"call": {"args": [-2120, 512], "fn": "parcels"}, "expect": {"ok": [440]}}
+{"call": {"args": [9000, 2373], "fn": "parcels"}, "expect": {"ok": [2373, 2373, 2373, 1881]}}
+{"call": {"args": [1501, 1803], "fn": "parcels"}, "expect": {"ok": [1501]}}
+{"call": {"args": [9000, 2506], "fn": "parcels"}, "expect": {"ok": [2506, 2506, 2506, 1482]}}
+{"call": {"args": [9000, 1528], "fn": "parcels"}, "expect": {"ok": [1528, 1528, 1528, 1528, 1528, 1360]}}
+{"call": {"args": [2734, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 34]}}
+{"call": {"args": [1373, 1549], "fn": "parcels"}, "expect": {"ok": [1373]}}
+{"call": {"args": [-2696, 817], "fn": "parcels"}, "expect": {"ok": [572]}}
+{"call": {"args": [828, 3000], "fn": "parcels"}, "expect": {"ok": [828]}}
+{"call": {"args": [9000, 2229], "fn": "parcels"}, "expect": {"ok": [2229, 2229, 2229, 2229, 84]}}
+{"call": {"args": [3054, 155], "fn": "parcels"}, "expect": {"ok": [155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 155, 109]}}
+{"call": {"args": [6120, 887], "fn": "parcels"}, "expect": {"ok": [887, 887, 887, 887, 887, 887, 798]}}
+{"call": {"args": [8655, 2000], "fn": "parcels"}, "expect": {"ok": [2000, 2000, 2000, 2000, 655]}}
+{"call": {"args": [7436, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 63]}}
+{"call": {"args": [9000, 858], "fn": "parcels"}, "expect": {"ok": [858, 858, 858, 858, 858, 858, 858, 858, 858, 858, 420]}}
+{"call": {"args": [6238, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 3000, 238]}}
+{"call": {"args": [8618, 2999], "fn": "parcels"}, "expect": {"ok": [2999, 2999, 2620]}}
+{"call": {"args": [-2275, 3000], "fn": "parcels"}, "expect": {"ok": [725]}}
+{"call": {"args": [-3000, 257], "fn": "parcels"}, "expect": {"ok": [84]}}
+{"call": {"args": [2285, 2051], "fn": "parcels"}, "expect": {"ok": [2051, 234]}}
+{"call": {"args": [-773, 2341], "fn": "parcels"}, "expect": {"ok": [1568]}}
+{"call": {"args": [9000, 2702], "fn": "parcels"}, "expect": {"ok": [2702, 2702, 2702, 894]}}
+{"call": {"args": [-3000, 1283], "fn": "parcels"}, "expect": {"ok": [849]}}
+{"call": {"args": [5917, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 2917]}}
+{"call": {"args": [-1, 607], "fn": "parcels"}, "expect": {"ok": [606]}}
+{"call": {"args": [4609, 376], "fn": "parcels"}, "expect": {"ok": [376, 376, 376, 376, 376, 376, 376, 376, 376, 376, 376, 376, 97]}}
+{"call": {"args": [-361, 1826], "fn": "parcels"}, "expect": {"ok": [1465]}}
+{"call": {"args": [2327, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 27]}}
+{"call": {"args": [-1813, 1925], "fn": "parcels"}, "expect": {"ok": [112]}}
+{"call": {"args": [1, 2600], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [-1927, 2999], "fn": "parcels"}, "expect": {"ok": [1072]}}
+{"call": {"args": [5902, 2324], "fn": "parcels"}, "expect": {"ok": [2324, 2324, 1254]}}
+{"call": {"args": [4956, 1116], "fn": "parcels"}, "expect": {"ok": [1116, 1116, 1116, 1116, 492]}}
+{"call": {"args": [8999, 2216], "fn": "parcels"}, "expect": {"ok": [2216, 2216, 2216, 2216, 135]}}
+{"call": {"args": [142, 681], "fn": "parcels"}, "expect": {"ok": [142]}}
+{"call": {"args": [1, 707], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [1004, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 95]}}
+{"call": {"args": [8748, 101], "fn": "parcels"}, "expect": {"ok": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 62]}}
+{"call": {"args": [-3000, 936], "fn": "parcels"}, "expect": {"ok": [744]}}
+{"call": {"args": [1383, 2067], "fn": "parcels"}, "expect": {"ok": [1383]}}
+{"call": {"args": [-1, 2927], "fn": "parcels"}, "expect": {"ok": [2926]}}
+{"call": {"args": [1, 2769], "fn": "parcels"}, "expect": {"ok": [1]}}
+{"call": {"args": [-3000, 100], "fn": "parcels"}, "expect": {"ok": []}}
+{"call": {"args": [5158, 382], "fn": "parcels"}, "expect": {"ok": [382, 382, 382, 382, 382, 382, 382, 382, 382, 382, 382, 382, 382, 192]}}
+{"call": {"args": [8441, 723], "fn": "parcels"}, "expect": {"ok": [723, 723, 723, 723, 723, 723, 723, 723, 723, 723, 723, 488]}}
+{"call": {"args": [4995, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 95]}}
+{"call": {"args": [7266, 737], "fn": "parcels"}, "expect": {"ok": [737, 737, 737, 737, 737, 737, 737, 737, 737, 633]}}
+{"call": {"args": [-3000, 270], "fn": "parcels"}, "expect": {"ok": [240]}}
+{"call": {"args": [7693, 100], "fn": "parcels"}, "expect": {"ok": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 93]}}
+{"call": {"args": [4038, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 1038]}}
+{"call": {"args": [2883, 1053], "fn": "parcels"}, "expect": {"ok": [1053, 1053, 777]}}
+{"call": {"args": [-1, 2410], "fn": "parcels"}, "expect": {"ok": [2409]}}
+{"call": {"args": [-2931, 2999], "fn": "parcels"}, "expect": {"ok": [68]}}
+{"call": {"args": [5408, 1633], "fn": "parcels"}, "expect": {"ok": [1633, 1633, 1633, 509]}}
+{"call": {"args": [-2128, 101], "fn": "parcels"}, "expect": {"ok": [94]}}
+{"call": {"args": [4417, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 1417]}}
+{"call": {"args": [6446, 2999], "fn": "parcels"}, "expect": {"ok": [2999, 2999, 448]}}
+{"call": {"args": [4603, 3000], "fn": "parcels"}, "expect": {"ok": [3000, 1603]}}
+{"call": {"args": [-43, 1455], "fn": "parcels"}, "expect": {"ok": [1412]}}
+{"call": {"args": [-1, 510], "fn": "parcels"}, "expect": {"ok": [509]}}

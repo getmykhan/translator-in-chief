@@ -1,0 +1,704 @@
+#!/usr/bin/env python3
+"""chief: the Translator in Chief command line.
+
+Each developer writes in their own language. chief records what that code does,
+replays the recording against the translation in the repo's destination
+language, and fails the merge when the two disagree.
+
+Stdlib only, Python 3.9+. Run `chief --help`.
+"""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import hashlib
+import json
+import math
+import os
+import random
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+__version__ = "0.3.0"
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
+
+LANGUAGES = {
+    "python": {"ext": [".py"], "driver": "python3 {chief}/drivers/python_driver.py {file}"},
+    "typescript": {"ext": [".ts", ".mts"], "driver": "node {chief}/drivers/node_driver.mjs {file}"},
+    "javascript": {"ext": [".js", ".mjs"], "driver": "node {chief}/drivers/node_driver.mjs {file}"},
+    "rust": {
+        "ext": [".rs"],
+        "build": "cargo build --quiet --release",
+        "test": "cargo test --quiet",
+        "driver": "cargo run --quiet --release --example chief_driver -- {unit}",
+    },
+    "go": {"ext": [".go"], "build": "go build ./...", "test": "go test ./...", "driver": "go run ./cmd/chief_driver {unit}"},
+}
+
+UNICODE = ["é", "É", "ß", "İ", "ı", "ﬁ", "😀", "👍🏽", "é", "​", " ", "中", "ا", "٣", "²", "Ω", "\r\n", "\t"]
+CHARSETS = {
+    "ascii": [chr(c) for c in range(32, 127)],
+    "alnum": list("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"),
+    "lower": list("abcdefghijklmnopqrstuvwxyz"),
+    "digits": list("0123456789"),
+}
+CHARSETS["unicode"] = CHARSETS["ascii"] + UNICODE * 3
+
+
+class ChiefError(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------- repo
+
+
+def find_root(start: Path) -> Path | None:
+    for d in [start, *start.parents]:
+        if (d / ".chief" / "config.json").is_file():
+            return d
+    return None
+
+
+def load_config(root: Path) -> dict:
+    cfg = json.loads((root / ".chief" / "config.json").read_text())
+    cfg["languages"] = {**LANGUAGES, **cfg.get("languages", {})}
+    for name, lang in cfg["languages"].items():
+        lang.setdefault("name", name)
+    if cfg.get("canonical") not in cfg["languages"]:
+        raise ChiefError(f"canonical language {cfg.get('canonical')!r} has no entry in languages")
+    return cfg
+
+
+def lang_of(cfg: dict, path: str | Path) -> dict | None:
+    suffix = Path(path).suffix
+    return next((lang for lang in cfg["languages"].values() if suffix in lang["ext"]), None)
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read_jsonl(path: Path) -> list:
+    if not path.is_file():
+        return []
+    # split on "\n" only: str.splitlines() also breaks on U+0085 and U+2028, which JSON strings may hold raw
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
+
+
+def write_jsonl(path: Path, rows: list) -> None:
+    path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+
+
+def unit_dir(root: Path, name: str) -> Path:
+    return root / ".chief" / "units" / name
+
+
+def load_unit(root: Path, name: str) -> dict:
+    path = unit_dir(root, name) / "unit.json"
+    if not path.is_file():
+        raise ChiefError(f"no unit named {name!r} (expected {path.relative_to(root)})")
+    unit = json.loads(path.read_text())
+    unit["name"] = name
+    return unit
+
+
+def all_units(root: Path) -> dict:
+    base = root / ".chief" / "units"
+    names = sorted(p.parent.name for p in base.glob("*/unit.json")) if base.is_dir() else []
+    return {n: load_unit(root, n) for n in names}
+
+
+def load_cases(root: Path, name: str) -> tuple[dict, list]:
+    rows = read_jsonl(unit_dir(root, name) / "cases.jsonl")
+    if not rows:
+        return {}, []
+    return rows[0].get("$chief", {}), rows[1:]
+
+
+def repo_files(root: Path, dirs: list):
+    for top in dirs:
+        for dirpath, dirnames, filenames in os.walk(root / top):
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+            for f in sorted(filenames):
+                yield (Path(dirpath) / f).relative_to(root).as_posix()
+
+
+def exempt_reason(cfg: dict, rel: str) -> str | None:
+    return next((why for pat, why in cfg.get("exempt", {}).items() if fnmatch.fnmatch(rel, pat)), None)
+
+
+# --------------------------------------------------------------------------- drivers
+
+
+def fill(template: str, **values) -> str:
+    return template.format(chief=shlex.quote(str(PLUGIN_ROOT)), **{k: shlex.quote(str(v)) for k, v in values.items()})
+
+
+def run_shell(cmd: str, cwd: Path, stdin: str = "", env: dict | None = None, timeout: int = 600) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(
+            cmd, shell=True, cwd=cwd, input=stdin, capture_output=True, encoding="utf-8", errors="replace",
+            timeout=timeout, env={**os.environ, **(env or {})},
+        )
+    except subprocess.TimeoutExpired:
+        raise ChiefError(f"timed out after {timeout}s: {cmd}") from None
+
+
+def tail(text: str, n: int = 15) -> str:
+    return "\n".join(text.strip().splitlines()[-n:])
+
+
+_built: set = set()
+
+
+def build(root: Path, cfg: dict, lang: dict) -> None:
+    if not lang.get("build") or lang["name"] in _built:
+        return
+    proc = run_shell(fill(lang["build"], root=root), root / lang.get("cwd", "."), timeout=cfg.get("timeout", 600))
+    if proc.returncode:
+        raise ChiefError(f"{lang['name']} build failed: {lang['build']}\n{tail(proc.stderr + proc.stdout)}")
+    _built.add(lang["name"])
+
+
+def run_driver(root: Path, cfg: dict, impl: Path, unit: str, calls: list) -> tuple[list, int | None]:
+    lang = lang_of(cfg, impl)
+    if not lang or not lang.get("driver"):
+        raise ChiefError(f"no driver configured for {impl.name}; add one under languages in .chief/config.json")
+    build(root, cfg, lang)
+    cmd = fill(lang["driver"], file=impl.resolve(), unit=unit, root=root)
+    stdin = "".join(json.dumps(c) + "\n" for c in calls)
+    proc = run_shell(cmd, root / lang.get("cwd", "."), stdin, env={"CHIEF_UNIT": unit}, timeout=cfg.get("timeout", 600))
+    results, elapsed = [], None
+    for line in proc.stdout.split("\n"):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            raise ChiefError(f"driver wrote a non-JSON line to stdout (does the code print?): {line[:200]}") from None
+        if isinstance(row, dict) and "$elapsed_ns" in row:
+            elapsed = row["$elapsed_ns"]
+        else:
+            results.append(row)
+    if proc.returncode or len(results) != len(calls):
+        raise ChiefError(
+            f"driver failed ({len(results)}/{len(calls)} answers, exit {proc.returncode}): {cmd}\n{tail(proc.stderr)}"
+        )
+    return results, elapsed
+
+
+def list_api(root: Path, cfg: dict, source: Path) -> dict | None:
+    lang = lang_of(cfg, source)
+    if not lang or not lang.get("driver"):
+        return None
+    cmd = fill(lang["driver"], file=source.resolve(), unit="", root=root)
+    proc = run_shell(cmd, root / lang.get("cwd", "."), env={"CHIEF_MODE": "list"}, timeout=120)
+    if proc.returncode:
+        return None
+    try:
+        return json.loads(proc.stdout.strip().split("\n")[-1])
+    except (json.JSONDecodeError, IndexError):
+        return None
+
+
+# --------------------------------------------------------------------------- inputs
+
+
+def pick_len(r: random.Random, lo: int, hi: int) -> int:
+    n = r.choice([lo, hi, lo + 1]) if r.random() < 0.2 else r.randint(lo, hi)
+    return max(lo, min(hi, n))
+
+
+def gen(spec, r: random.Random):
+    """One random value from a chief input spec. Edges (bounds, 0, empty, odd unicode) come up often."""
+    if isinstance(spec, str):
+        spec = {spec: None}
+    if "const" in spec:
+        return spec["const"]
+    if "enum" in spec:
+        return r.choice(spec["enum"])
+    if "oneof" in spec:
+        return gen(r.choice(spec["oneof"]), r)
+    if "optional" in spec:
+        return None if r.random() < 0.2 else gen(spec["optional"], r)
+    if "null" in spec:
+        return None
+    if "bool" in spec:
+        return r.random() < 0.5
+    if "int" in spec:
+        lo, hi = spec["int"] or [-1000, 1000]
+        if r.random() < 0.3:
+            return r.choice([v for v in (lo, hi, 0, 1, -1, lo + 1, hi - 1) if lo <= v <= hi])
+        return r.randint(lo, hi)
+    if "float" in spec:
+        lo, hi = (float(v) for v in (spec["float"] or [-1000.0, 1000.0]))
+        if r.random() < 0.3:
+            return r.choice([v for v in (lo, hi, 0.0, -0.0, 0.5, -0.5, 1.0, 0.1) if lo <= v <= hi])
+        x = r.uniform(lo, hi)
+        return max(lo, min(hi, round(x, r.choice([0, 1, 2])))) if r.random() < 0.4 else x
+    if "str" in spec:
+        o = spec["str"] or {}
+        pool = CHARSETS.get(o.get("chars", "ascii")) or list(o["chars"])
+        return "".join(r.choice(pool) for _ in range(pick_len(r, o.get("min", 0), o.get("max", 16))))
+    if "list" in spec:
+        return [gen(spec["list"], r) for _ in range(pick_len(r, spec.get("min", 0), spec.get("max", 8)))]
+    if "tuple" in spec:
+        return [gen(s, r) for s in spec["tuple"]]
+    if "record" in spec:
+        return {k: gen(s, r) for k, s in spec["record"].items()}
+    if "dict" in spec:
+        keys = spec.get("keys", {"str": {"chars": "lower", "max": 6}})
+        return {gen(keys, r): gen(spec["dict"], r) for _ in range(pick_len(r, spec.get("min", 0), spec.get("max", 5)))}
+    raise ChiefError(f"unknown input spec: {json.dumps(spec)}")
+
+
+def gen_calls(unit: dict) -> list:
+    rand = unit.get("random", {})
+    seed, count = rand.get("seed", 1), rand.get("count", 200)
+    calls = []
+    for name, fs in unit.get("api", {}).items():
+        if fs == "TODO" or "TODO" in json.dumps(fs):
+            raise ChiefError(f"{unit['name']}: api spec for {name!r} still says TODO; describe its input domain first")
+        r = random.Random(f"{seed}:{name}")
+        for _ in range(fs.get("count", count)):
+            if "methods" in fs:
+                lo, hi = fs.get("ops", [1, 12])
+                methods = sorted(fs["methods"].items())
+                ops = []
+                for _ in range(r.randint(lo, hi)):
+                    m, mspec = r.choice(methods)
+                    ops.append([m, [gen(s, r) for s in mspec]])
+                calls.append({"new": name, "args": [gen(s, r) for s in fs.get("new", [])], "ops": ops})
+            else:
+                calls.append({"fn": name, "args": [gen(s, r) for s in fs.get("args", [])]})
+    return calls
+
+
+def dedupe(calls: list) -> list:
+    seen, out = set(), []
+    for c in calls:
+        key = json.dumps(c, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            out.append(c)
+    return out
+
+
+# --------------------------------------------------------------------------- comparison
+
+
+def norm(v):
+    if isinstance(v, list):
+        return [norm(x) for x in v]
+    if isinstance(v, dict):
+        if len(v) == 1:
+            ((k, x),) = v.items()
+            if k == "$int":
+                return int(x)
+            if k == "$float":
+                return float(x)
+        return {k: norm(x) for k, x in v.items()}
+    return v
+
+
+def same(a, b, rel: float = 0.0, abs_: float = 0.0, strict: bool = False) -> bool:
+    """Deep equality across languages. Ints and floats with equal values match unless `strict`."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return type(a) is type(b) and a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        if strict and type(a) is not type(b):
+            return False
+        if isinstance(a, float) and math.isnan(a) or isinstance(b, float) and math.isnan(b):
+            return isinstance(a, float) and isinstance(b, float) and math.isnan(a) and math.isnan(b)
+        return a == b or bool((rel or abs_) and math.isclose(a, b, rel_tol=rel, abs_tol=abs_))
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(same(x, y, rel, abs_, strict) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k], rel, abs_, strict) for k in a)
+    return type(a) is type(b) and a == b
+
+
+def same_answer(call: dict, want: dict, got: dict, cmp: dict) -> bool:
+    if "err" in want or "err" in got:
+        return "err" in want and "err" in got and (cmp.get("errors", "kind") == "any" or want["err"] == got["err"])
+    if "ok" not in got:
+        return False
+    if "new" in call:  # a scenario: compare step by step so error rules apply per step
+        w, g = want.get("ok"), got.get("ok")
+        if not isinstance(w, list) or not isinstance(g, list) or len(w) != len(g):
+            return False
+        return all(same_answer({}, x, y, cmp) for x, y in zip(w, g))
+    w, g = norm(want["ok"]), norm(got["ok"])
+    if cmp.get("lone_surrogates") == "replace":  # a declared difference: the target can't hold them
+        w, g = lossy(w), lossy(g)
+    return same(w, g, cmp.get("rel_tol", 0.0), cmp.get("abs_tol", 0.0), cmp.get("strict_numbers", False))
+
+
+def lossy(v):
+    """Each lone UTF-16 surrogate becomes U+FFFD, as Rust's String::from_utf16_lossy does."""
+    if isinstance(v, str):
+        return v.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    if isinstance(v, list):
+        return [lossy(x) for x in v]
+    if isinstance(v, dict):
+        return {k: lossy(x) for k, x in v.items()}
+    return v
+
+
+def short(v, n: int = 160) -> str:
+    s = json.dumps(v, ensure_ascii=False)
+    s = "".join(ch if ch.isprintable() else f"\\u{ord(ch):04x}" for ch in s)  # show U+FEFF, U+00A0, U+200B
+    return s if len(s) <= n else s[: n - 3] + "..."
+
+
+def describe(call: dict) -> str:
+    if "new" in call:
+        ops = ", ".join(f"{m}{short(a, 40)}" for m, a in call.get("ops", [])[:6])
+        return f"{call['new']}{short(call.get('args', []), 60)} then {ops}"
+    return f"{call['fn']}{short(call.get('args', []))}"
+
+
+def diff(cases: list, results: list, cmp: dict) -> list:
+    return [(c, r) for c, r in zip(cases, results) if not same_answer(c["call"], c["expect"], r, cmp)]
+
+
+def report_mismatches(bad: list, total: int, label: str, limit: int = 8) -> str:
+    by_fn: dict = {}
+    for c, _ in bad:
+        by_fn[c["call"].get("fn") or c["call"].get("new")] = by_fn.get(c["call"].get("fn") or c["call"].get("new"), 0) + 1
+    lines = [f"{label}: {len(bad)}/{total} cases differ ({', '.join(f'{k} {v}' for k, v in sorted(by_fn.items()))})"]
+    for c, got in bad[:limit]:
+        lines.append(f"  {describe(c['call'])}\n    want {short(c['expect'])}\n    got  {short(got)}")
+    if len(bad) > limit:
+        lines.append(f"  ... {len(bad) - limit} more")
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- state
+
+
+def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
+    """Everything that blocks a merge without running any code."""
+    units = all_units(root)
+    problems = []
+    for name, u in units.items():
+        src, dst = root / u["source"], root / u["target"]
+        header, cases = load_cases(root, name)
+        if not src.is_file():
+            problems.append(f"{name}: source {u['source']} is missing")
+        elif not cases:
+            problems.append(f"{name}: no recorded cases; run `chief record {name}`")
+        elif header.get("source_sha256") != sha256(src):
+            problems.append(f"{name}: {u['source']} changed since its cases were recorded; run `chief record {name}`")
+        if not dst.is_file():
+            problems.append(f"{name}: target {u['target']} does not exist yet")
+        elif check_stamps and cases:
+            stamp = unit_dir(root, name) / "verified.json"
+            ok = stamp.is_file() and json.loads(stamp.read_text()) == verify_stamp(root, u)
+            if not ok:
+                problems.append(f"{name}: {u['target']} or its cases changed since the last pass; run `chief verify {name}`")
+    sources = {u["source"] for u in units.values()}
+    canonical = cfg["canonical"]
+    for rel in repo_files(root, cfg.get("sources", [])):
+        lang = lang_of(cfg, rel)
+        if lang and lang["name"] != canonical and rel not in sources and not exempt_reason(cfg, rel):
+            problems.append(f"{rel}: {lang['name']} code with no translation unit; translate it in or exempt it")
+    return problems
+
+
+def verify_stamp(root: Path, unit: dict) -> dict:
+    return {
+        "target_sha256": sha256(root / unit["target"]),
+        "cases_sha256": sha256(unit_dir(root, unit["name"]) / "cases.jsonl"),
+    }
+
+
+# --------------------------------------------------------------------------- commands
+
+
+def cmd_init(root: Path, args) -> int:
+    cfg_path = root / ".chief" / "config.json"
+    if cfg_path.exists():
+        raise ChiefError(f"{cfg_path.relative_to(root)} already exists")
+    if args.canonical not in LANGUAGES:
+        raise ChiefError(f"unknown language {args.canonical!r}; pick one of {', '.join(LANGUAGES)} or edit config.json")
+    cfg = {"version": 1, "canonical": args.canonical, "sources": args.sources, "exempt": {}, "people": {}}
+    if args.canonical_dir != ".":
+        cfg["languages"] = {args.canonical: {**LANGUAGES[args.canonical], "cwd": args.canonical_dir}}
+    cfg_path.parent.mkdir(parents=True)
+    cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
+    ignore = root / ".gitignore"
+    lines = ignore.read_text().splitlines() if ignore.exists() else []
+    extra = [p for p in (".chief/local.json", ".chief/views/") if p not in lines]
+    if extra:
+        ignore.write_text("\n".join(lines + extra) + "\n")
+    print(f"chief: {args.canonical} is canonical; code under {', '.join(args.sources) or '(no dirs yet)'} must be translated in.")
+    print("next: `chief add <source file> --target <canonical file>` for each module")
+    return 0
+
+
+def cmd_add(root: Path, cfg: dict, args) -> int:
+    source = Path(args.source).resolve()
+    if not source.is_file():
+        raise ChiefError(f"no such file: {args.source}")
+    if not source.is_relative_to(root):
+        raise ChiefError(f"{args.source} is outside the repo at {root}")
+    rel = source.relative_to(root).as_posix()
+    name = args.name or source.stem.replace(".", "_")
+    udir = unit_dir(root, name)
+    if udir.exists():
+        raise ChiefError(f"unit {name!r} already exists")
+    api = {}
+    listed = list_api(root, cfg, source) or {"functions": {}, "classes": {}}
+    for fn, params in listed["functions"].items():
+        api[fn] = {"args": [p["spec"] for p in params]}
+    for cls, info in listed["classes"].items():
+        api[cls] = {
+            "new": [p["spec"] for p in info["new"]],
+            "methods": {m: [p["spec"] for p in ps] for m, ps in info["methods"].items()},
+            "ops": [1, 12],
+        }
+    unit = {"source": rel, "target": args.target, "api": api, "random": {"seed": 1, "count": 200}}
+    udir.mkdir(parents=True)
+    (udir / "unit.json").write_text(json.dumps(unit, indent=2, ensure_ascii=False) + "\n")
+    (udir / "inputs.jsonl").write_text("")
+    todo = sum("TODO" in json.dumps(v) for v in api.values())
+    print(f"chief: unit {name!r}: {rel} -> {args.target}; found {len(api)} public functions/classes")
+    if todo:
+        print(f"next: replace {todo} TODO input spec(s) in {(udir / 'unit.json').relative_to(root)}")
+    print(f"next: add hand-picked edge cases to {(udir / 'inputs.jsonl').relative_to(root)}, then `chief record {name}`")
+    return 0
+
+
+def cmd_record(root: Path, cfg: dict, args) -> int:
+    unit = load_unit(root, args.unit)
+    source = root / unit["source"]
+    calls = dedupe(read_jsonl(unit_dir(root, args.unit) / "inputs.jsonl") + gen_calls(unit))
+    if not calls:
+        raise ChiefError("nothing to record: add inputs.jsonl lines or api specs")
+    results, elapsed = run_driver(root, cfg, source, args.unit, calls)
+    header = {"$chief": {"version": 1, "source": unit["source"], "source_sha256": sha256(source), "elapsed_ns": elapsed}}
+    write_jsonl(unit_dir(root, args.unit) / "cases.jsonl", [header] + [{"call": c, "expect": r} for c, r in zip(calls, results)])
+    stats: dict = {}
+    for c, r in zip(calls, results):
+        s = stats.setdefault(c.get("fn") or c.get("new"), {"n": 0, "err": 0, "outs": set()})
+        s["n"] += 1
+        s["err"] += "err" in r
+        s["outs"].add(json.dumps(r, sort_keys=True))
+    print(f"chief: recorded {len(calls)} cases from {unit['source']}")
+    for fn, s in sorted(stats.items()):
+        flag = "  <- every case has the same answer; these cases cannot catch a wrong translation" if len(s["outs"]) < 2 else ""
+        print(f"  {fn}: {s['n']} cases, {s['err']} errors, {len(s['outs'])} distinct answers{flag}")
+    internal = [r["err"] for r in results if str(r.get("err", "")).startswith("chief:")]
+    if internal:
+        print(f"warning: {len(internal)} cases hit driver limits, e.g. {internal[0]}; adjust the inputs or the API")
+    listed = list_api(root, cfg, source)
+    if listed:
+        missing = [n for n in [*listed["functions"], *listed["classes"]] if n not in stats]
+        if missing:
+            print(f"warning: no cases for {', '.join(missing)}; `chief gate` will fail until they have some")
+    return 0
+
+
+def cmd_verify(root: Path, cfg: dict, args) -> int:
+    unit = load_unit(root, args.unit)
+    header, cases = load_cases(root, args.unit)
+    if not cases:
+        raise ChiefError(f"no cases yet; run `chief record {args.unit}`")
+    impl = Path(args.impl).resolve() if args.impl else root / unit["target"]
+    results, elapsed = run_driver(root, cfg, impl, args.unit, [c["call"] for c in cases])
+    bad = diff(cases, results, unit.get("compare", {}))
+    label = impl.relative_to(root).as_posix() if impl.is_relative_to(root) else str(impl)
+    if bad:
+        print(report_mismatches(bad, len(cases), label))
+        return 1
+    speed = ""
+    if elapsed and header.get("elapsed_ns"):
+        ratio = header["elapsed_ns"] / elapsed
+        per_case = lambda ns: f"{ns / len(cases) / 1000:.1f} µs/case"  # noqa: E731
+        speed = f"; time in calls {per_case(elapsed)} vs source {per_case(header['elapsed_ns'])} ({ratio:.1f}x)"
+    print(f"chief: {label} matches all {len(cases)} recorded cases{speed}")
+    if not args.impl:
+        (unit_dir(root, args.unit) / "verified.json").write_text(json.dumps(verify_stamp(root, unit), indent=2) + "\n")
+    return 0
+
+
+def cmd_status(root: Path, cfg: dict, args) -> int:
+    units = all_units(root)
+    for name, u in units.items():
+        _, cases = load_cases(root, name)
+        print(f"  {name}: {u['source']} -> {u['target']} ({len(cases)} cases)")
+    problems = pending(root, cfg)
+    for p in problems:
+        print(f"  pending: {p}")
+    state = f"{len(problems)} pending" if problems else "all clear"
+    print(f"chief: {cfg['canonical']} is canonical; {len(units)} units; {state}")
+    return 1 if problems else 0
+
+
+def cmd_gate(root: Path, cfg: dict, args) -> int:
+    fails = pending(root, cfg, check_stamps=False)
+    units = all_units(root)
+    for name, u in units.items():
+        _, cases = load_cases(root, name)
+        source, target = root / u["source"], root / u["target"]
+        if not cases or not source.is_file() or not target.is_file():
+            continue  # already reported by pending()
+        cmp = u.get("compare", {})
+        try:
+            honest, _ = run_driver(root, cfg, source, name, [c["call"] for c in cases])
+            bad = diff(cases, honest, cmp)
+            if bad:
+                fails.append(f"{name}: recorded cases no longer match {u['source']} (record with `chief record`, never by hand)\n"
+                             + report_mismatches(bad, len(cases), u["source"], 3))
+                continue
+            listed = list_api(root, cfg, source)
+            if listed:
+                covered = {c["call"].get("fn") or c["call"].get("new") for c in cases}
+                missing = [n for n in [*listed["functions"], *listed["classes"]] if n not in covered]
+                if missing:
+                    fails.append(f"{name}: no cases cover {', '.join(missing)}")
+            results, _ = run_driver(root, cfg, target, name, [c["call"] for c in cases])
+            bad = diff(cases, results, cmp)
+            if bad:
+                fails.append(report_mismatches(bad, len(cases), f"{name}: {u['target']}", 5))
+            else:
+                print(f"  pass: {name} ({len(cases)} cases)")
+        except ChiefError as e:
+            fails.append(f"{name}: {e}")
+    lang = cfg["languages"][cfg["canonical"]]
+    if lang.get("test") and not fails:
+        proc = run_shell(fill(lang["test"], root=root), root / lang.get("cwd", "."), timeout=cfg.get("timeout", 600))
+        if proc.returncode:
+            fails.append(f"{cfg['canonical']} tests failed: {lang['test']}\n{tail(proc.stderr + proc.stdout)}")
+    for f in fails:
+        print(f"  FAIL {f}")
+    print(f"chief gate: {'FAIL' if fails else 'pass'} ({len(units)} units, {len(fails)} problems)")
+    return 1 if fails else 0
+
+
+def cmd_me(root: Path, cfg: dict, args) -> int:
+    path = root / ".chief" / "local.json"
+    if args.lang:
+        if args.lang not in cfg["languages"]:
+            raise ChiefError(f"unknown language {args.lang!r}; known: {', '.join(cfg['languages'])}")
+        path.write_text(json.dumps({"lang": args.lang}) + "\n")
+    lang = json.loads(path.read_text())["lang"] if path.is_file() else None
+    print(f"chief: you work in {lang or '(unset; `chief me --lang <language>`)'}; canonical is {cfg['canonical']}")
+    return 0
+
+
+# --------------------------------------------------------------------------- Claude Code hooks
+
+
+def hook_output(event: str, payload: dict, root: Path | None) -> dict | None:
+    if root is None:
+        return None
+    cfg = load_config(root)
+    canonical = cfg["canonical"]
+    if event == "session":
+        local = root / ".chief" / "local.json"
+        mine = json.loads(local.read_text())["lang"] if local.is_file() else None
+        problems = pending(root, cfg)
+        note = (f"This repo uses Translator in Chief: {canonical} is the canonical language and code under "
+                f"{', '.join(cfg.get('sources', [])) or 'the source dirs'} is translated into it. "
+                f"The developer works in {mine or 'an unset language'}. `chief status` lists pending work; "
+                "the chief-translate skill brings code in.")
+        if problems:
+            note += f" Pending now: {'; '.join(problems[:5])}"
+        return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": note}}
+    if event == "post-edit":
+        path = Path(payload.get("tool_input", {}).get("file_path") or "")
+        if not path.is_absolute() or not path.is_relative_to(root):
+            return None
+        rel = path.relative_to(root).as_posix()
+        lang = lang_of(cfg, rel)
+        units = all_units(root)
+        note = None
+        if any(u["target"] == rel for u in units.values()):
+            name = next(n for n, u in units.items() if u["target"] == rel)
+            note = f"{rel} is the {canonical} translation of unit {name}. Run `chief verify {name}` before you finish."
+        elif any(u["source"] == rel for u in units.values()):
+            name = next(n for n, u in units.items() if u["source"] == rel)
+            note = (f"{rel} is the source of unit {name}; its recorded behavior is now stale. "
+                    f"Use the chief-translate skill: `chief record {name}`, update {units[name]['target']}, "
+                    f"`chief verify {name}`.")
+        elif lang and lang["name"] != canonical and any(rel.startswith(d.rstrip("/") + "/") for d in cfg.get("sources", [])) \
+                and not exempt_reason(cfg, rel):
+            note = (f"{rel} is new {lang['name']} code with no {canonical} translation yet. When it is ready, use the "
+                    f"chief-translate skill to bring it in, or exempt it in .chief/config.json with a reason.")
+        return note and {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
+    if event == "stop":
+        if payload.get("stop_hook_active") or not cfg.get("block_stop", True):
+            return None
+        problems = pending(root, cfg)
+        if problems:
+            return {"decision": "block", "reason": "Translator in Chief: the gate is red. Fix these before you finish "
+                    "(chief-translate skill), or tell the developer why you cannot:\n- " + "\n- ".join(problems[:10])}
+    return None
+
+
+def cmd_hook(args) -> int:
+    try:
+        payload = json.loads(sys.stdin.read() or "{}")
+        start = Path(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+        file_path = payload.get("tool_input", {}).get("file_path")
+        root = find_root(Path(file_path).parent) if file_path else None
+        out = hook_output(args.event, payload, root or find_root(start))
+    except Exception as e:  # a broken hook must never break the developer's session
+        print(f"chief hook {args.event}: {e}", file=sys.stderr)
+        return 0
+    if out:
+        print(json.dumps(out))
+    return 0
+
+
+# --------------------------------------------------------------------------- main
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(
+        prog="chief", description="Record behavior in any language, replay it against the canonical translation, gate merges.")
+    p.add_argument("--version", action="version", version=f"chief {__version__}")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("init", help="make this repo a chief repo")
+    s.add_argument("--canonical", default="rust", help="destination language every module ends up in")
+    s.add_argument("--canonical-dir", default=".", help="where the canonical project lives (e.g. crate)")
+    s.add_argument("--sources", nargs="*", default=[], help="dirs whose non-canonical code must be translated in")
+    s = sub.add_parser("add", help="register a source file as a translation unit")
+    s.add_argument("source")
+    s.add_argument("--target", required=True, help="canonical file the translation lives in")
+    s.add_argument("--name")
+    s = sub.add_parser("record", help="run the source on every input and store the answers as cases")
+    s.add_argument("unit")
+    s = sub.add_parser("verify", help="build the canonical code and replay a unit's cases against it")
+    s.add_argument("unit")
+    s.add_argument("--impl", help="replay against another file instead, e.g. a view in your language")
+    sub.add_parser("status", help="list units and anything blocking a merge (runs no code)")
+    sub.add_parser("gate", help="full merge check: re-run sources, replay every unit, run canonical tests")
+    s = sub.add_parser("me", help="show or set the language you work in (stored outside git)")
+    s.add_argument("--lang")
+    s = sub.add_parser("hook", help="Claude Code hook entry point (reads hook JSON on stdin)")
+    s.add_argument("event", choices=["session", "post-edit", "stop"])
+    args = p.parse_args(argv)
+    if args.cmd == "hook":
+        return cmd_hook(args)
+    try:
+        if args.cmd == "init":
+            return cmd_init(Path.cwd(), args)
+        root = find_root(Path.cwd())
+        if root is None:
+            raise ChiefError("not in a chief repo (no .chief/config.json above here); run `chief init`")
+        cfg = load_config(root)
+        return {"add": cmd_add, "record": cmd_record, "verify": cmd_verify, "status": cmd_status,
+                "gate": cmd_gate, "me": cmd_me}[args.cmd](root, cfg, args)
+    except ChiefError as e:
+        print(f"chief: error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

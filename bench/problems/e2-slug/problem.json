@@ -1,0 +1,17 @@
+{
+  "tier": "easy",
+  "title": "Article slugs",
+  "team": "web",
+  "source": "ts/slug.ts",
+  "module": "slug",
+  "api": [
+    "pub fn slugify(title: &str, max_length: i64) -> String",
+    "pub fn unique_slug(title: &str, taken: &[String], max_length: i64) -> String"
+  ],
+  "traps": [
+    "slice(0, n) with negative n drops characters from the end",
+    "toLowerCase on non-ASCII (İ becomes i plus a combining dot)",
+    "the 'untitled' fallback ignores maxLength",
+    "suffix truncation can produce double dashes"
+  ]
+}

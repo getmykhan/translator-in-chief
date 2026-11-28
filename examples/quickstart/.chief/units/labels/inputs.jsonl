@@ -1,0 +1,17 @@
+{"fn": "formatKg", "args": [250]}
+{"fn": "formatKg", "args": [750]}
+{"fn": "formatKg", "args": [1250]}
+{"fn": "formatKg", "args": [-250]}
+{"fn": "formatKg", "args": [-40]}
+{"fn": "formatKg", "args": [0]}
+{"fn": "formatKg", "args": [-0.0]}
+{"fn": "formatKg", "args": [1050]}
+{"fn": "formatKg", "args": [999950]}
+{"fn": "formatKg", "args": [0.5]}
+{"fn": "labelLine", "args": ["  acme  widgets ", 1250]}
+{"fn": "labelLine", "args": ["﻿acme", 750]}
+{"fn": "labelLine", "args": ["acmecorp", 2000]}
+{"fn": "labelLine", "args": ["straße", 10]}
+{"fn": "labelLine", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 99999]}
+{"fn": "labelLine", "args": ["", 0]}
+{"fn": "labelLine", "args": ["\t\n", 1]}

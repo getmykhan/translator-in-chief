@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "canonical": "rust",
+  "sources": [
+    "py",
+    "ts"
+  ],
+  "exempt": {},
+  "people": {},
+  "languages": {
+    "rust": {
+      "ext": [
+        ".rs"
+      ],
+      "build": "cargo build --quiet --release",
+      "test": "cargo test --quiet",
+      "driver": "cargo run --quiet --release --example chief_driver -- {unit}",
+      "cwd": "crate"
+    }
+  }
+}

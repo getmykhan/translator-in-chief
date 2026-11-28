@@ -1,0 +1,22 @@
+{
+  "tier": "hard",
+  "title": "Pricing-rule expression interpreter",
+  "team": "pricing",
+  "source": "py/expr.py",
+  "module": "expr",
+  "deps": ["num-bigint@0.4"],
+  "strict_numbers": true,
+  "api": [
+    "pub enum Value { Int(num_bigint::BigInt), Float(f64), Bool(bool) }",
+    "pub fn evaluate(src: &str, env: &std::collections::HashMap<String, Value>) -> Result<Value, String>"
+  ],
+  "traps": [
+    "floor division and modulo on ints and floats (1 // 0.1 is 9.0, not 10.0)",
+    "-2 ** 2 is -4 and 2 ** -1 is 0.5",
+    "x / 0.0 raises ZeroDivisionError instead of returning inf",
+    "float ** overflow raises OverflowError, float * overflow returns inf",
+    "int vs float comparisons are exact beyond 2^53",
+    "and/or return operands; bools behave as ints in arithmetic",
+    "big-int true division is correctly rounded"
+  ]
+}

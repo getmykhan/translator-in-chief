@@ -1,0 +1,45 @@
+{
+  "source": "py/shipping.py",
+  "target": "crate/src/shipping.rs",
+  "api": {
+    "quote_cents": {
+      "args": [
+        {
+          "int": [
+            -100,
+            20000
+          ]
+        },
+        {
+          "enum": [
+            "standard",
+            "express",
+            "overnight",
+            "",
+            "Standard"
+          ]
+        }
+      ]
+    },
+    "parcels": {
+      "args": [
+        {
+          "int": [
+            -3000,
+            9000
+          ]
+        },
+        {
+          "int": [
+            100,
+            3000
+          ]
+        }
+      ]
+    }
+  },
+  "random": {
+    "seed": 1,
+    "count": 200
+  }
+}

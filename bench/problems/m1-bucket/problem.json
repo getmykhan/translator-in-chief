@@ -1,0 +1,22 @@
+{
+  "tier": "medium",
+  "title": "Token bucket rate limiter",
+  "team": "platform",
+  "source": "py/bucket.py",
+  "module": "bucket",
+  "api": [
+    "pub struct TokenBucket { /* private fields */ }",
+    "impl TokenBucket {",
+    "    pub fn new(capacity: f64, refill_per_sec: f64) -> Result<TokenBucket, String>;",
+    "    pub fn try_take(&mut self, now: f64, cost: f64) -> Result<bool, String>;",
+    "    pub fn available(&mut self, now: f64) -> Result<f64, String>;",
+    "    pub fn wait_time(&mut self, now: f64, cost: f64) -> Result<f64, String>;",
+    "}"
+  ],
+  "traps": [
+    "round(x, 6) rounds the exact binary value; (x * 1e6).round() / 1e6 differs on some inputs",
+    "the first call sets the clock without refilling",
+    "a backwards clock raises before any state changes",
+    "infinite wait times"
+  ]
+}

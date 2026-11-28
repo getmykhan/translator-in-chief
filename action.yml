@@ -1,0 +1,14 @@
+name: Translator in Chief gate
+description: Fail the job unless every translation unit replays its recorded behavior and the canonical tests pass.
+branding: { icon: check-circle, color: purple }
+inputs:
+  working-directory:
+    description: Repository root that holds .chief/config.json
+    default: "."
+runs:
+  using: composite
+  steps:
+    - name: chief gate
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: python3 "${{ github.action_path }}/bin/chief" gate

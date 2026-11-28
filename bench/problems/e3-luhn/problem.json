@@ -1,0 +1,17 @@
+{
+  "tier": "easy",
+  "title": "Card number checks",
+  "team": "payments",
+  "source": "py/luhn.py",
+  "module": "luhn",
+  "api": [
+    "pub fn normalize(number: &str) -> Result<String, String>",
+    "pub fn luhn_valid(number: &str) -> Result<bool, String>",
+    "pub fn card_brand(number: &str) -> Result<String, String>"
+  ],
+  "traps": [
+    "str.isdigit() accepts non-ASCII digits such as Arabic-Indic and superscripts",
+    "int() parses Arabic-Indic digits but raises on superscripts, so luhn_valid can raise",
+    "int(digits[:4]) runs for short numbers too"
+  ]
+}

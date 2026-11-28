@@ -1,0 +1,15 @@
+{
+  "name": "translator-in-chief",
+  "description": "Translator in Chief: each developer keeps their language; one canonical language ships, gated on replayed behavior.",
+  "owner": {
+    "name": "getmykhan",
+    "url": "https://github.com/getmykhan"
+  },
+  "plugins": [
+    {
+      "name": "translator-in-chief",
+      "source": "./",
+      "description": "Write in your language, ship in one: behavior capture, translation, and a replay gate for mixed-language teams."
+    }
+  ]
+}

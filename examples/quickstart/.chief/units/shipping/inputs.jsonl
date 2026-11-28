@@ -1,0 +1,9 @@
+{"fn": "quote_cents", "args": [1000, "standard"]}
+{"fn": "quote_cents", "args": [1001, "standard"]}
+{"fn": "quote_cents", "args": [1500, "express"]}
+{"fn": "quote_cents", "args": [1501, "express"]}
+{"fn": "quote_cents", "args": [0, "standard"]}
+{"fn": "parcels", "args": [-5, 3]}
+{"fn": "parcels", "args": [10, 0]}
+{"fn": "parcels", "args": [10, -1]}
+{"fn": "parcels", "args": [0, 7]}

@@ -1,0 +1,129 @@
+# Rust driver
+
+`chief verify` calls your crate through a small example binary. It lives in `examples/` so `serde_json` stays a dev-dependency:
+
+```sh
+cargo add --dev serde_json --features float_roundtrip
+```
+
+Keep `float_roundtrip`. Without it serde_json can parse a float one ULP off (`27.051000000000002` becomes `27.051`), and your port gets inputs the source never saw.
+
+Save as `examples/chief_driver.rs` and fill in `call` and `scenario`. One driver serves every unit in the crate; `chief` passes the unit name as the first argument.
+
+```rust
+//! chief driver (wire protocol v1): lets `chief verify` call this crate.
+use serde_json::{json, Value};
+use std::io::{self, BufRead, Write};
+use std::panic::{self, AssertUnwindSafe};
+use std::time::Instant;
+
+use canon::billing; // your crate and modules
+
+/// One function call. Ok(json) is the return value; Err(kind) is the error the source raises,
+/// named exactly like the source's exception class ("ValueError", "RangeError", ...).
+fn call(unit: &str, req: &Value) -> Result<Value, String> {
+    let a = &req["args"];
+    match (unit, req["fn"].as_str().unwrap_or("")) {
+        ("billing", "split_evenly") => billing::split_evenly(int(&a[0]), int(&a[1]))
+            .map(|v| json!(v))
+            .map_err(|e| e.kind().to_string()),
+        ("billing", "format_cents") => Ok(json!(billing::format_cents(int(&a[0])))),
+        (u, f) => Err(format!("chief:missing:{u}.{f}")),
+    }
+}
+
+/// A class scenario: construct, then run methods in order. Each step is answered on its own,
+/// so an error in step 3 does not hide step 4.
+fn scenario(unit: &str, req: &Value) -> Result<Value, String> {
+    let a = &req["args"];
+    match (unit, req["new"].as_str().unwrap_or("")) {
+        ("billing", "Ledger") => {
+            let mut obj = billing::Ledger::new(text(&a[0])).map_err(|e| e.kind().to_string())?;
+            Ok(steps(req, |method, x| match method {
+                "post" => obj.post(int(&x[0])).map(|v| json!(v)).map_err(|e| e.kind().to_string()),
+                "balance" => Ok(json!(obj.balance())),
+                _ => Err(format!("chief:missing:{method}")),
+            }))
+        }
+        (u, c) => Err(format!("chief:missing:{u}.{c}")),
+    }
+}
+
+// ---- plumbing: leave as is ----
+
+fn int(v: &Value) -> i64 {
+    match v.get("$int").and_then(Value::as_str) {
+        Some(s) => s.parse().expect("$int does not fit i64"),
+        None => v.as_i64().expect("expected an integer"),
+    }
+}
+
+fn float(v: &Value) -> f64 {
+    match v.get("$float").and_then(Value::as_str) {
+        Some("nan") => f64::NAN,
+        Some("inf") => f64::INFINITY,
+        Some("-inf") => f64::NEG_INFINITY,
+        _ => v.as_f64().expect("expected a number"),
+    }
+}
+
+fn text(v: &Value) -> String {
+    v.as_str().expect("expected a string").to_owned()
+}
+
+/// JSON has no NaN or infinity; tag them the way the other drivers do.
+fn float_out(x: f64) -> Value {
+    if x.is_nan() {
+        json!({"$float": "nan"})
+    } else if x.is_infinite() {
+        json!({"$float": if x > 0.0 { "inf" } else { "-inf" }})
+    } else {
+        json!(x)
+    }
+}
+
+fn answer(r: Result<Value, String>) -> Value {
+    match r {
+        Ok(v) => json!({ "ok": v }),
+        Err(kind) => json!({ "err": kind }),
+    }
+}
+
+fn steps(req: &Value, mut f: impl FnMut(&str, &Value) -> Result<Value, String>) -> Value {
+    let ops = req["ops"].as_array().cloned().unwrap_or_default();
+    Value::Array(ops.iter().map(|op| answer(f(op[0].as_str().unwrap_or(""), &op[1]))).collect())
+}
+
+fn main() {
+    let unit = std::env::args().nth(1).unwrap_or_default();
+    panic::set_hook(Box::new(|_| {})); // a panic is reported as {"err": "panic"}, not printed
+    let mut out = io::stdout().lock();
+    let mut elapsed: u128 = 0;
+    for line in io::stdin().lock().lines() {
+        let line = line.expect("stdin");
+        if line.trim().is_empty() {
+            continue;
+        }
+        let req: Value = serde_json::from_str(&line).expect("bad request");
+        let start = Instant::now();
+        let result = panic::catch_unwind(AssertUnwindSafe(|| {
+            if req.get("new").is_some() { scenario(&unit, &req) } else { call(&unit, &req) }
+        }));
+        elapsed += start.elapsed().as_nanos();
+        let resp = match result {
+            Ok(r) => answer(r),
+            Err(_) => json!({ "err": "panic" }),
+        };
+        writeln!(out, "{resp}").expect("stdout");
+    }
+    writeln!(out, "{}", json!({ "$elapsed_ns": elapsed as u64 })).expect("stdout");
+}
+```
+
+## Conventions
+
+- **Errors:** model the source's exception classes as an error enum with a `kind()` method returning the class name. If the public API must return `Result<_, String>`, start the message with the class name (`"ValueError: parts must be positive"`) and split it here.
+- **Numbers:** integers beyond ±(2^53 - 1) arrive as `{"$int": "digits"}`, which `int()` handles. For values beyond `i64`, parse the string into a big-integer type. Emit floats through `float_out`.
+- **Decimals:** Python `Decimal` values travel as `{"$dec": "12.30"}` and compare as exact strings.
+- **Strings:** JSON strings are Unicode. A source string holding a lone UTF-16 surrogate cannot become a Rust `String`. The mismatch is real: report it. If the developer accepts U+FFFD in its place, they declare it with `"compare": {"lone_surrogates": "replace"}` in `unit.json`.
+- **Printing:** never print to stdout from library code; stdout carries the protocol.

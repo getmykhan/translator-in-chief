@@ -1,0 +1,36 @@
+{
+  "source": "ts/labels.ts",
+  "target": "crate/src/labels.rs",
+  "api": {
+    "formatKg": {
+      "args": [
+        {
+          "float": [
+            -5000,
+            500000
+          ]
+        }
+      ]
+    },
+    "labelLine": {
+      "args": [
+        {
+          "str": {
+            "chars": "abcdeXYZ mo  \t\n\u00a0\u3000\u00df\u00e9\u0130\u0131\ufb01\u4e2d-.",
+            "max": 36
+          }
+        },
+        {
+          "float": [
+            0,
+            100000
+          ]
+        }
+      ]
+    }
+  },
+  "random": {
+    "seed": 1,
+    "count": 200
+  }
+}

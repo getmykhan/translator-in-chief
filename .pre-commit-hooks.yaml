@@ -1,0 +1,15 @@
+- id: chief-status
+  name: chief status (no untranslated or stale code)
+  description: Fast check that runs no code; blocks commits that leave the Translator in Chief gate pending.
+  entry: bin/chief status
+  language: script
+  pass_filenames: false
+  always_run: true
+- id: chief-gate
+  name: chief gate (full replay)
+  description: Re-runs sources, replays every unit, and runs canonical tests. Slower; suited to pre-push.
+  entry: bin/chief gate
+  language: script
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]

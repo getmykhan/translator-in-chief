@@ -1,0 +1,12 @@
+# Tool configuration only. chief has no install step and no dependencies: bin/chief runs on any Python 3.9+.
+[tool.ruff]
+line-length = 130
+target-version = "py39"
+extend-include = ["bin/chief"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I"]
+ignore = ["UP006", "UP007", "UP035"]
+
+[tool.ruff.lint.per-file-ignores]
+"bench/problems/**" = ["ALL"]  # fixtures written as the teams wrote them

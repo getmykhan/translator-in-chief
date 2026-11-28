@@ -1,0 +1,18 @@
+{
+  "tier": "easy",
+  "title": "Money helpers",
+  "team": "billing",
+  "source": "py/money.py",
+  "module": "money",
+  "api": [
+    "pub fn format_cents(cents: i64) -> String",
+    "pub fn split_evenly(total_cents: i64, parts: i64) -> Result<Vec<i64>, String>",
+    "pub fn apply_discount(cents: i64, percent: f64) -> Result<i64, String>"
+  ],
+  "traps": [
+    "divmod floors toward negative infinity; Rust / and % truncate",
+    "round() is round-half-even; f64::round is half-away-from-zero",
+    "NaN percent fails the chained range check",
+    "abs(i64::MIN) overflows in Rust"
+  ]
+}

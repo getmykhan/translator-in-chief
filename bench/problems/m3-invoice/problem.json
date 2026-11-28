@@ -1,0 +1,19 @@
+{
+  "tier": "medium",
+  "title": "Invoice totals with Decimal",
+  "team": "billing",
+  "source": "py/invoice.py",
+  "module": "invoice",
+  "api": [
+    "pub struct Line { pub qty: i64, pub unit_price: String, pub discount_pct: Option<String> }",
+    "pub struct Totals { pub subtotal: String, pub tax: String, pub total: String, pub lines: usize }",
+    "pub fn line_total(qty: i64, unit_price: &str, discount_pct: &str) -> Result<String, String>",
+    "pub fn invoice_totals(lines: &[Line], tax_rate: &str) -> Result<Totals, String>"
+  ],
+  "traps": [
+    "Decimal() accepts surrounding whitespace, underscores, exponents, and signs",
+    "-0 survives quantize as -0.00",
+    "line discounts round half-up but tax rounds half-even",
+    "Decimal arithmetic runs at 28 significant digits"
+  ]
+}

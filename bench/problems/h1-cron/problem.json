@@ -1,0 +1,18 @@
+{
+  "tier": "hard",
+  "title": "Cron next-run calculator",
+  "team": "web",
+  "source": "ts/cron.ts",
+  "module": "cron",
+  "api": [
+    "pub fn next_runs(expr: &str, from_epoch_seconds: f64, count: i64) -> Result<Vec<i64>, String>"
+  ],
+  "traps": [
+    "Number('') is 0, so '-5' in the minute field means 0-5",
+    "Number() accepts hex, exponents, and surrounding whitespace",
+    "day-of-month and day-of-week OR together only when both are restricted; '*/2' counts as unrestricted",
+    "a step without a range runs to the field maximum",
+    "calendar math across month ends and leap years, before 1970 too",
+    "extra '/' segments are ignored"
+  ]
+}

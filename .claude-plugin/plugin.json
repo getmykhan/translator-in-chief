@@ -1,0 +1,10 @@
+{
+  "name": "translator-in-chief",
+  "version": "0.3.0",
+  "description": "Every developer writes in their own language. Translator in Chief captures what their code does, translates it into one canonical language, and blocks the merge until the translation replays the recorded behavior.",
+  "author": { "name": "getmykhan", "url": "https://github.com/getmykhan" },
+  "homepage": "https://github.com/getmykhan/translator-in-chief",
+  "repository": "https://github.com/getmykhan/translator-in-chief",
+  "license": "MIT",
+  "keywords": ["translation", "polyglot", "rust", "python", "typescript", "equivalence", "monorepo", "ci-gate"]
+}

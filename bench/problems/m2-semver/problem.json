@@ -1,0 +1,18 @@
+{
+  "tier": "medium",
+  "title": "Semver precedence and ranges",
+  "team": "web",
+  "source": "ts/semver.ts",
+  "module": "semver",
+  "api": [
+    "pub fn compare(a: &str, b: &str) -> Result<i32, String>",
+    "pub fn satisfies(version: &str, range: &str) -> Result<bool, String>"
+  ],
+  "traps": [
+    "Number() loses precision above 2^53, so distinct huge identifiers compare equal",
+    "JS \\d is ASCII-only; Rust regex \\d matches any Unicode digit",
+    "JS trim() and \\s strip U+FEFF; Rust trim() does not",
+    "leading zeros are accepted and parsed numerically",
+    "${t.minor + 1} formats huge numbers in exponent form"
+  ]
+}
