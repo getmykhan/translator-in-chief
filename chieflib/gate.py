@@ -66,6 +66,19 @@ def blind(case: dict) -> list:
     return [(name, a["err"]) for a in answers if isinstance(a, dict) and str(a.get("err", "")).startswith(BLIND)]
 
 
+def never_succeed(kind, cases: list) -> list:
+    """Names whose every recorded case fails: the success path never ran, so a port that breaks it still matches.
+    A kind without `failed` (service, workflow) has no such names."""
+    failed = getattr(kind, "failed", None)
+    if failed is None:
+        return []
+    seen: dict = {}
+    for c in cases:
+        name = kind.name_of(c["call"])
+        seen[name] = seen.get(name, True) and isinstance(c.get("expect"), dict) and failed(c["expect"])
+    return [n for n, all_failed in seen.items() if all_failed]
+
+
 def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
     """Everything that blocks a merge without running any code."""
     units = all_units(root)

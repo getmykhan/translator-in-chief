@@ -16,7 +16,7 @@ Bring a module into the canonical language and prove it behaves the same. The pr
 3. **Capture intent.** Read the source closely, then:
    - Replace every `TODO` in `unit.json` with an input spec covering what callers can pass, edges included (spec reference below).
    - Write `inputs.jsonl` next to it: hand-picked calls that hit every branch, every error path, boundaries, empty values, negative numbers, and non-ASCII text. For classes, write realistic call sequences; a short script that prints them is fine.
-4. **Record.** `chief record billing`. Read the summary. A function whose cases all give the same answer cannot catch a wrong translation: add inputs and record again.
+4. **Record.** `chief record billing`. Read the summary. A function whose cases all give the same answer cannot catch a wrong translation: add inputs and record again. A function whose cases all fail never ran its success path, often because setup the code needs never happened while recording: make it succeed on some inputs (set up its state, add a world, pass the dependency in) and record again. `chief gate` repeats this as a `warn:` line.
 5. **Translate.** Write idiomatic canonical code with the same behavior. Check [references/traps.md](references/traps.md) for the language pair before you start.
 6. **Write the driver** for the canonical language so `chief` can call your code. Rust: [references/rust-driver.md](references/rust-driver.md). Any other language: [references/protocol.md](references/protocol.md).
 7. **Verify and iterate.** `chief verify billing`. Every mismatch is a behavior your code gets wrong. Fix the translation, not the cases.

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `chief record` and `chief gate` warn when every recorded case of a function or command fails: its success path never ran, so a port that breaks it would still pass. The gate still passes on it for now. On a real Flask app this flagged whole modules whose every call raised because their storage was never set up while recording.
+
 ### Changed
 - `chief plan` treats a clock read like randomness: it warns `nondeterministic: clock; pass it in as an argument` and no longer adds a `clock` world. libfaketime reaches only programs that read the time through the C library on Linux, so a Go or statically linked target kept the real time and never matched. A `clock` world you already wrote keeps working.
 
