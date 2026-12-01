@@ -243,6 +243,20 @@ chief gate             # the check CI runs
 
 `chief plan --apply` writes a unit dir for every planned unit, and the gate checks every unit dir in full, so commit one unit at a time. `chief impact FILE...` lists the units that re-verify when files change. `chief why UNIT` names what holds a unit up. An agent can propose an exemption but can't approve one: the gate stays red until a person signs it with `chief exempt FILE --approve`, and progress counts exempt units (`progress: 7/7 units migrated, 3 exempt`). The `chief-migrate` skill drives the loop for an agent, one commit per unit. CI builds an image with every toolchain, runs `chief gate` in `examples/polyglot`, and mutates one source file per kind to check that the gate fails on that unit and on everything that depends on it. Guides cover [web, databases, dataframes, Airflow and ML inference](skills/chief-translate/references/frameworks/).
 
+### The migration map
+
+`chief map` writes the whole migration to one HTML file and prints its path. The file needs no server and no network, so you can open it straight from disk or attach it to a PR:
+
+```sh
+chief plan
+chief map               # prints the path to .chief/map.html
+open .chief/map.html    # xdg-open on Linux
+```
+
+![chief map on examples/polyglot partway through: 3 of 7 units migrated, 3 exempt, one ready, one blocked](.github/map.png)
+
+Each column is a dependency depth: a unit sits one column right of its deepest dependency, so you port left to right. The color shows where each unit stands right now: done, ready, needs world, waits, blocked, needs a person, or exempt. Click a unit to see its files, its target, what it needs, and which units a change to it reaches. The map is a snapshot, so run `chief map` again after each unit lands. `chief init` adds `.chief/map.html` to `.gitignore`.
+
 ## Languages
 
 | | Source (bundled driver) | Canonical |

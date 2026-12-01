@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - `chief plan` treats a clock read like randomness: it warns `nondeterministic: clock; pass it in as an argument` and no longer adds a `clock` world. libfaketime reaches only programs that read the time through the C library on Linux, so a Go or statically linked target kept the real time and never matched. A `clock` world you already wrote keeps working.
+- The README shows `chief map` with a screenshot, and the `chief-migrate` skill runs it after `chief plan --apply` and again before the final report, so the developer gets the map's path both times.
 
 ### Fixed
 - `chief plan` finds clock reads in Go (`time.Now()`), JavaScript and TypeScript (`new Date()`) and Python (`date.today()`, `datetime.today()`, `time.time_ns()`).
