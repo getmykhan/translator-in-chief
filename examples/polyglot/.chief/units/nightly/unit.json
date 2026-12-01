@@ -1,0 +1,27 @@
+{
+  "kind": "workflow",
+  "sources": [
+    "dags/nightly.py"
+  ],
+  "target": "dest/src/bin/nightly.rs",
+  "notes": [
+    "from chief plan",
+    "the DAG imports nothing from the repo, so the plan has no edge to the units its tasks run; tasks ties them"
+  ],
+  "shape": {
+    "source": "python3 {chief}/drivers/airflow_shape.py dags/nightly.py",
+    "target": "cargo run -q --release --bin nightly -- --chief-shape",
+    "source_cwd": ".",
+    "target_cwd": "dest",
+    "timeout": 600
+  },
+  "tasks": {
+    "revenue": "daily_revenue",
+    "score": "churn-predict"
+  },
+  "compare": {
+    "ignore": [
+      "ok.dags.*.tasks.*.kind"
+    ]
+  }
+}

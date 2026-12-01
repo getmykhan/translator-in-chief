@@ -1,0 +1,386 @@
+from __future__ import annotations
+
+import fnmatch
+import hashlib
+import http.client
+import json
+import os
+import shlex
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+__version__ = "0.4.0"
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
+
+LANGUAGES = {
+    "python": {"ext": [".py"], "driver": "python3 {chief}/drivers/python_driver.py {file}"},
+    "typescript": {"ext": [".ts", ".mts"], "driver": "node {chief}/drivers/node_driver.mjs {file}"},
+    "javascript": {"ext": [".js", ".mjs"], "driver": "node {chief}/drivers/node_driver.mjs {file}"},
+    "rust": {
+        "ext": [".rs"],
+        "build": "cargo build --quiet --release",
+        "test": "cargo test --quiet",
+        "driver": "cargo run --quiet --release --example chief_driver -- {unit}",
+    },
+    "go": {
+        "ext": [".go"],
+        "build": "go build -buildvcs=false ./...",  # the VCS stamp needs a readable .git; a CI checkout may not have one
+        "test": "go test ./...",
+        "driver": "go run ./cmd/chief_driver {unit}",
+    },
+}
+
+
+class ChiefError(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------- repo
+
+
+def find_root(start: Path) -> Path | None:
+    for d in [start, *start.parents]:
+        if (d / ".chief" / "config.json").is_file():
+            return d
+    return None
+
+
+def load_config(root: Path) -> dict:
+    cfg = json.loads((root / ".chief" / "config.json").read_text())
+    configured = cfg.get("languages", {})
+    merged = {name: {**LANGUAGES.get(name, {}), **configured.get(name, {})} for name in {**LANGUAGES, **configured}}
+    cfg["languages"] = {name: {**lang, "name": lang.get("name", name)} for name, lang in merged.items()}
+    if cfg.get("canonical") not in cfg["languages"]:
+        raise ChiefError(f"canonical language {cfg.get('canonical')!r} has no entry in languages")
+    return cfg
+
+
+def lang_of(cfg: dict, path: str | Path) -> dict | None:
+    suffix = Path(path).suffix
+    return next((lang for lang in cfg["languages"].values() if suffix in lang["ext"]), None)
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def world_paths(unit: dict) -> list:
+    """Repo-relative fixture paths a unit's world block names; a seed dir counts as every file under it."""
+    w = unit.get("world")
+    if not isinstance(w, dict):
+        return []
+    found = []
+    for k in ("sqlite", "postgres", "files"):
+        seed = w.get(k, {}).get("seed") if isinstance(w.get(k), dict) else None
+        if isinstance(seed, str):
+            found.append(f"{seed.rstrip('/')}/**/*" if k == "files" else seed)
+    if isinstance(w.get("http"), dict):
+        found += [r for r in w["http"].values() if isinstance(r, str)]
+    return found
+
+
+def patterns(unit: dict, side: str, assets: bool = True) -> list:
+    one, many = ("source", "sources") if side == "source" else ("target", "targets")
+    pats = ([unit[one]] if unit.get(one) else []) + list(unit.get(many, []))
+    return pats + (list(unit.get("assets", [])) + world_paths(unit) if side == "source" and assets else [])
+
+
+def pattern_files(root: Path, pat: str) -> list[Path]:
+    """Files one source, target or asset entry names: a path that exists is literal (so `[id].ts` stays itself),
+    anything else is a glob relative to root. An absolute or empty pattern names nothing."""
+    if pat and not Path(pat).is_absolute() and (root / pat).is_file():
+        return [root / pat]
+    try:
+        return sorted(p for p in root.glob(pat) if p.is_file())
+    except (NotImplementedError, ValueError):
+        return []
+
+
+def unit_files(root: Path, unit: dict, side: str, assets: bool = True) -> list[Path]:
+    """Files a unit's source or target side covers (globs relative to root, `**` allowed)."""
+    found = set()
+    for pat in patterns(unit, side, assets):
+        hits = pattern_files(root, pat)
+        if not hits:
+            raise ChiefError(f"{unit['name']}: {pat} matches no files")
+        found.update(hits)
+    return sorted(found)
+
+
+def side_hash(root: Path, unit: dict, side: str) -> str:
+    if not any(unit.get(k) for k in ("sources", "targets", "assets", "world")):
+        return sha256(unit_files(root, unit, side)[0])
+    lines = "".join(f"{f.relative_to(root).as_posix()} {sha256(f)}\n" for f in unit_files(root, unit, side))
+    return hashlib.sha256(lines.encode()).hexdigest()
+
+
+def unit_owns(root: Path, unit: dict, side: str, rel: str) -> bool:
+    try:
+        return (root / rel) in unit_files(root, unit, side)
+    except ChiefError:
+        return False
+
+
+def read_jsonl(path: Path) -> list:
+    if not path.is_file():
+        return []
+    # split on "\n" only: str.splitlines() also breaks on U+0085 and U+2028, which JSON strings may hold raw
+    rows = []
+    for n, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+        if line.strip():
+            try:
+                rows.append(json.loads(line))
+            except ValueError as e:
+                raise ChiefError(f"{path}:{n}: not valid JSON ({e}); "
+                                 "fix or delete that line, then run the command again") from None
+    return rows
+
+
+def write_jsonl(path: Path, rows: list) -> None:
+    path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+
+
+def unit_dir(root: Path, name: str) -> Path:
+    return root / ".chief" / "units" / name
+
+
+def load_unit(root: Path, name: str) -> dict:
+    path = unit_dir(root, name) / "unit.json"
+    if not path.is_file():
+        raise ChiefError(f"no unit named {name!r} (expected {path.relative_to(root)})")
+    unit = json.loads(path.read_text())
+    unit["name"] = name
+    return unit
+
+
+def all_units(root: Path) -> dict:
+    base = root / ".chief" / "units"
+    names = sorted(p.parent.name for p in base.glob("*/unit.json")) if base.is_dir() else []
+    return {n: load_unit(root, n) for n in names}
+
+
+TODO_FIELDS = ("api", "world", "run", "shape", "outputs", "sessions", "requests")
+
+
+def todo_markers(unit: dict) -> list[str]:
+    """Dotted paths of every `TODO` key and every string value starting with `TODO` in a unit's skeleton fields."""
+    found: list[str] = []
+
+    def walk(v, path):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k == "TODO":
+                    found.append(f"{path}.TODO")
+                walk(x, f"{path}.{k}")
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, f"{path}.{i}")
+        elif isinstance(v, str) and v.startswith("TODO"):
+            found.append(path)
+
+    for f in TODO_FIELDS:
+        if f in unit:
+            walk(unit[f], f)
+    return found
+
+
+def refuse_impl(unit: dict, impl) -> None:
+    if impl is not None:
+        raise ChiefError(f"{unit['name']}: --impl works for module units only; edit run.target (or shape.target) instead")
+
+
+def load_plan(root: Path) -> dict | None:
+    """The parsed .chief/plan.json, or None when there is no plan. A corrupt plan is a ChiefError, not a traceback."""
+    path = root / ".chief" / "plan.json"
+    if not path.is_file():
+        return None
+    try:
+        plan = json.loads(path.read_text())
+    except (OSError, ValueError) as e:
+        raise ChiefError(f".chief/plan.json is unreadable ({e}); fix it or delete it and run `chief plan`") from None
+    if not isinstance(plan, dict) or not isinstance(plan.get("units"), list):
+        raise ChiefError(".chief/plan.json is not a plan (want an object with a units list); delete it and run `chief plan`")
+    return plan
+
+
+def load_cases(root: Path, name: str) -> tuple[dict, list]:
+    rows = read_jsonl(unit_dir(root, name) / "cases.jsonl")
+    if not rows:
+        return {}, []
+    return rows[0].get("$chief", {}), rows[1:]
+
+
+def repo_files(root: Path, dirs: list):
+    for top in dirs:
+        for dirpath, dirnames, filenames in os.walk(root / top):
+            dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+            for f in sorted(filenames):
+                yield (Path(dirpath) / f).relative_to(root).as_posix()
+
+
+# Exemptions chief makes by its own rules; every other exemption needs a person's approval.
+TEST_WHY = "tests stay native; chief capture turns them into cases"
+TRAINING_WHY = "training stays native; export weights and port inference"
+VENDOR_WHY = "browser and vendored code ships as it is; it never runs in the canonical language"
+GLUE_WHY = "only imports and re-exports; the canonical module tree takes its place"
+CHIEF_RULES = (TEST_WHY, TRAINING_WHY, VENDOR_WHY, GLUE_WHY)
+
+
+def exempt_why(entry) -> str:
+    """An exempt entry is a reason string (proposed) or {"why", "approved_by"} (approved by a person)."""
+    return (entry.get("why") or "exempt") if isinstance(entry, dict) else str(entry)
+
+
+def is_approved(entry) -> bool:
+    return isinstance(entry, dict) and bool(entry.get("approved_by"))
+
+
+def exempt_reason(cfg: dict, rel: str) -> str | None:
+    return next((exempt_why(e) for pat, e in cfg.get("exempt", {}).items() if fnmatch.fnmatch(rel, pat)), None)
+
+
+def fill(template: str, owner: str = "", /, **values) -> str:
+    try:
+        return template.format(chief=shlex.quote(str(PLUGIN_ROOT)), **{k: shlex.quote(str(v)) for k, v in values.items()})
+    except (KeyError, IndexError, ValueError) as e:
+        name = e.args[0] if isinstance(e, KeyError) else str(e)
+        raise ChiefError(f"{owner + ': ' if owner else ''}template {template!r}: unknown placeholder {name}; "
+                         "write literal braces as {{ }}") from None
+
+
+CLOUD_ENV = ("AWS_", "AZURE_", "GOOGLE_", "GCLOUD_", "CLOUDSDK_")
+NO_CLOUD = {"AWS_SHARED_CREDENTIALS_FILE": os.devnull, "AWS_CONFIG_FILE": os.devnull, "AWS_EC2_METADATA_DISABLED": "true",
+            "CLOUDSDK_CONFIG": os.devnull, "NO_GCE_CHECK": "True", "AZURE_CONFIG_DIR": os.devnull}
+
+
+def code_env(env: dict | None = None, keep_cloud: bool = False) -> dict:
+    """The environment code under record runs in: the developer's shell minus cloud credentials, so a
+    recording never reaches a live account. A unit's world env goes on top (an emulator's endpoint and keys)."""
+    if keep_cloud:  # build commands and the team's own tests
+        return {**os.environ, **(env or {})}
+    return {**{k: v for k, v in os.environ.items() if not k.startswith(CLOUD_ENV)}, **NO_CLOUD, **(env or {})}
+
+
+def run_shell(cmd: str, cwd: Path, stdin: str = "", env: dict | None = None, timeout: int = 600,
+              keep_cloud: bool = False) -> subprocess.CompletedProcess:
+    # Own session, and files instead of pipes: a backgrounded grandchild holding stdout cannot stall us,
+    # and the whole process group dies on every exit path.
+    with tempfile.TemporaryFile() as fin, tempfile.TemporaryFile() as fout, tempfile.TemporaryFile() as ferr:
+        fin.write(stdin.encode())
+        fin.seek(0)
+        proc = subprocess.Popen(cmd, shell=True, cwd=cwd, stdin=fin, stdout=fout, stderr=ferr,
+                                env=code_env(env, keep_cloud), start_new_session=True)
+        try:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise ChiefError(f"timed out after {timeout}s: {cmd}") from None
+        finally:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            proc.wait()
+
+        def text(f):
+            f.seek(0)
+            return f.read().decode("utf-8", "replace")
+
+        return subprocess.CompletedProcess(cmd, proc.returncode, text(fout), text(ferr))
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def start_group(cmd: str, cwd: Path, env: dict, out, err, keep_cloud: bool = False) -> subprocess.Popen:
+    """Start a shell command in its own session so kill_group can end it and every child."""
+    return subprocess.Popen(cmd, shell=True, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                            env=code_env(env, keep_cloud), start_new_session=True)
+
+
+def kill_group(proc: subprocess.Popen, grace: float = 5) -> None:
+    """SIGTERM the process group, SIGKILL after `grace` seconds or once the shell is gone, then reap."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        end = time.monotonic() + grace
+        while time.monotonic() < end:
+            proc.poll()  # reap the shell: a zombie leader keeps its group alive
+            os.killpg(proc.pid, 0)  # raises once every member has exited
+            time.sleep(0.05)
+    except OSError:
+        pass
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)  # anything that outlived the grace period or the shell
+    except OSError:
+        pass
+    proc.wait()
+
+
+class ServerStartError(ChiefError):
+    """The server exited or never answered; the message carries why, the ready path and the stderr tail."""
+
+
+def _ready(proc: subprocess.Popen, port: int, path: str, timeout: float) -> bool:
+    end = time.monotonic() + timeout
+    while proc.poll() is None and time.monotonic() < end:
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                conn.request("GET", path)
+                conn.getresponse().read()
+                return True
+            finally:
+                conn.close()
+        except (OSError, http.client.HTTPException):
+            time.sleep(0.1)
+    return False
+
+
+def start_server(cmd: str, cwd: Path, env: dict, ready: str, timeout: float, *, logs: Path, owner: str = "",
+                 **values) -> tuple[subprocess.Popen, int]:
+    """Start a server on a free port (`{port}` in cmd) and wait until `ready` answers. Kill it and raise on failure."""
+    port = free_port()
+    cmd = fill(cmd, owner, port=port, **values)
+    with open(logs / "out", "wb") as fout, open(logs / "err", "wb") as ferr:
+        try:
+            proc = start_group(cmd, cwd, env, fout, ferr)
+        except OSError as e:
+            raise ChiefError(f"cannot start {cmd!r}: {e}") from None
+    try:
+        if _ready(proc, port, ready, timeout):
+            return proc, port
+        code = proc.poll()
+        why = f"server exited with code {code} before answering" if code is not None else \
+            f"server did not answer within {timeout}s"
+    except BaseException:
+        kill_group(proc)
+        raise
+    kill_group(proc)
+    with open(logs / "err", "rb") as f:
+        err = tail(f.read().decode("utf-8", "replace"))
+    raise ServerStartError(f"{why} on {ready}; stderr tail:\n{err}")
+
+
+def stop_server(proc: subprocess.Popen) -> None:
+    kill_group(proc)
+
+
+def release_tmp(path: Path) -> None:
+    """Delete a case's temp dir, or keep it for inspection when CHIEF_KEEP_WORLD=1."""
+    if os.environ.get("CHIEF_KEEP_WORLD") == "1":
+        print(f"chief: kept world dirs in {path}", file=sys.stderr)
+    else:
+        shutil.rmtree(path, ignore_errors=True)
+
+
+def tail(text: str, n: int = 15) -> str:
+    return "\n".join(text.strip().splitlines()[-n:])

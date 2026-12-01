@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "canonical": "rust",
+  "sources": [
+    "services",
+    "web",
+    "inventory",
+    "jobs",
+    "dags",
+    "ml"
+  ],
+  "generated": "2026-11-29T19:23:21Z",
+  "units": [
+    {
+      "name": "churn-features",
+      "kind": "module",
+      "files": [
+        "ml/churn/features.py"
+      ],
+      "deps": [],
+      "edges": [],
+      "status": "ready",
+      "why": null,
+      "world": {},
+      "packages": [],
+      "warnings": [],
+      "target": "dest/src/features.rs",
+      "keep": true
+    },
+    {
+      "name": "churn-predict",
+      "kind": "module",
+      "files": [
+        "ml/churn/predict.py"
+      ],
+      "deps": [
+        "churn-features"
+      ],
+      "edges": [
+        {
+          "to": "churn-features",
+          "via": "import",
+          "evidence": "ml/churn/predict.py:6 from features import normalize"
+        }
+      ],
+      "status": "ready",
+      "why": null,
+      "world": {},
+      "packages": [
+        {
+          "source": "python:torch",
+          "dest": {
+            "crate": "candle-core"
+          }
+        }
+      ],
+      "warnings": [],
+      "target": "dest/src/churn.rs",
+      "keep": true
+    },
+    {
+      "name": "churn-train",
+      "kind": "exempt",
+      "files": [
+        "ml/churn/train.py"
+      ],
+      "deps": [
+        "churn-features"
+      ],
+      "edges": [
+        {
+          "to": "churn-features",
+          "via": "import",
+          "evidence": "ml/churn/train.py:6 from features import normalize"
+        }
+      ],
+      "status": "exempt",
+      "why": "training stays native; export weights and port inference",
+      "world": {},
+      "packages": [
+        {
+          "source": "python:torch",
+          "dest": {
+            "crate": "candle-core"
+          }
+        }
+      ],
+      "warnings": [],
+      "target": "dest/src/bin/churn_train.rs"
+    },
+    {
+      "name": "daily_revenue",
+      "kind": "command",
+      "files": [
+        "jobs/daily_revenue.py"
+      ],
+      "deps": [],
+      "edges": [],
+      "status": "ready",
+      "why": null,
+      "world": {},
+      "packages": [
+        {
+          "source": "python:pyspark",
+          "dest": {
+            "crate": "datafusion"
+          }
+        }
+      ],
+      "warnings": [],
+      "target": "dest/src/bin/daily_revenue.rs"
+    },
+    {
+      "name": "inventory",
+      "kind": "module",
+      "files": [
+        "inventory/inventory.go"
+      ],
+      "deps": [],
+      "edges": [],
+      "status": "ready",
+      "why": null,
+      "world": {},
+      "packages": [],
+      "warnings": [],
+      "target": "dest/src/inventory.rs"
+    },
+    {
+      "name": "cmd-chief_driver",
+      "kind": "module",
+      "files": [
+        "inventory/cmd/chief_driver/main.go"
+      ],
+      "deps": [
+        "inventory"
+      ],
+      "edges": [
+        {
+          "to": "inventory",
+          "via": "import",
+          "evidence": "inventory/cmd/chief_driver/main.go:18 \"polyglot/inventory\""
+        }
+      ],
+      "status": "exempt",
+      "why": "chief driver",
+      "world": {},
+      "packages": [],
+      "warnings": [],
+      "target": "dest/src/cmd_chief_driver.rs"
+    },
+    {
+      "name": "nightly",
+      "kind": "workflow",
+      "files": [
+        "dags/nightly.py"
+      ],
+      "deps": [],
+      "edges": [],
+      "status": "ready",
+      "why": null,
+      "world": {},
+      "packages": [
+        {
+          "source": "python:airflow",
+          "dest": {
+            "note": "workflow: port the DAG shape and tasks; see frameworks/airflow.md"
+          }
+        }
+      ],
+      "warnings": [],
+      "target": "dest/src/bin/nightly.rs"
+    },
+    {
+      "name": "orders-app",
+      "kind": "service",
+      "files": [
+        "services/orders/app.py"
+      ],
+      "deps": [],
+      "edges": [],
+      "status": "needs-world",
+      "why": null,
+      "world": {
+        "sqlite": {
+          "env": "TODO",
+          "seed": "TODO"
+        },
+        "http": {
+          "TODO_URL_ENV": "TODO"
+        }
+      },
+      "packages": [
+        {
+          "source": "python:fastapi",
+          "dest": {
+            "crate": "axum"
+          }
+        },
+        {
+          "source": "python:pydantic",
+          "dest": {
+            "crate": "serde",
+            "features": [
+              "derive"
+            ]
+          }
+        },
+        {
+          "source": "python:requests",
+          "dest": {
+            "crate": "reqwest",
+            "features": [
+              "blocking",
+              "json"
+            ]
+          }
+        },
+        {
+          "source": "python:uvicorn",
+          "dest": {
+            "note": "server runner: the axum app serves itself on tokio; no crate of its own"
+          }
+        }
+      ],
+      "warnings": [],
+      "target": "dest/src/bin/orders_api.rs",
+      "keep": true
+    },
+    {
+      "name": "orders-tests-test_api",
+      "kind": "exempt",
+      "files": [
+        "services/orders/tests/test_api.py"
+      ],
+      "deps": [],
+      "edges": [],
+      "status": "exempt",
+      "why": "tests stay native; chief capture turns them into cases",
+      "world": {
+        "http": {
+          "TODO_URL_ENV": "TODO"
+        }
+      },
+      "packages": [
+        {
+          "source": "python:requests",
+          "dest": {
+            "crate": "reqwest",
+            "features": [
+              "blocking",
+              "json"
+            ]
+          }
+        }
+      ],
+      "warnings": [],
+      "target": "dest/src/bin/orders_tests_test_api.rs"
+    },
+    {
+      "name": "pricing",
+      "kind": "module",
+      "files": [
+        "web/pricing.ts"
+      ],
+      "deps": [],
+      "edges": [],
+      "status": "ready",
+      "why": null,
+      "world": {},
+      "packages": [],
+      "warnings": [],
+      "target": "dest/src/pricing.rs"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "kind": "module",
+  "sources": [
+    "ml/churn/predict.py"
+  ],
+  "target": "dest/src/churn.rs",
+  "api": {
+    "score": {
+      "args": [
+        {
+          "int": [
+            0,
+            120
+          ]
+        },
+        {
+          "int": [
+            0,
+            20000
+          ]
+        },
+        {
+          "int": [
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    "label": {
+      "args": [
+        {
+          "int": [
+            0,
+            120
+          ]
+        },
+        {
+          "int": [
+            0,
+            20000
+          ]
+        },
+        {
+          "int": [
+            0,
+            15
+          ]
+        }
+      ]
+    }
+  },
+  "world": {},
+  "notes": [
+    "from chief plan",
+    "rel_tol 1e-12: torch sums the dot product in its own order, so the last digits differ from a plain f64 loop"
+  ],
+  "assets": [
+    "ml/churn/weights.json"
+  ],
+  "compare": {
+    "rel_tol": 1e-12
+  }
+}

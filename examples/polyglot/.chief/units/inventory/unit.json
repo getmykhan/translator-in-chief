@@ -1,0 +1,73 @@
+{
+  "kind": "module",
+  "sources": [
+    "inventory/inventory.go"
+  ],
+  "target": "dest/src/inventory.rs",
+  "api": {
+    "available": {
+      "args": [
+        {
+          "record": {
+            "A1": {
+              "int": [
+                0,
+                20
+              ]
+            },
+            "B2": {
+              "int": [
+                0,
+                20
+              ]
+            }
+          }
+        },
+        {
+          "enum": [
+            "A1",
+            "B2",
+            "ZZ"
+          ]
+        }
+      ]
+    },
+    "reserve": {
+      "args": [
+        {
+          "record": {
+            "A1": {
+              "int": [
+                0,
+                20
+              ]
+            },
+            "B2": {
+              "int": [
+                0,
+                20
+              ]
+            }
+          }
+        },
+        {
+          "enum": [
+            "A1",
+            "B2",
+            "ZZ"
+          ]
+        },
+        {
+          "int": [
+            -1,
+            10
+          ]
+        }
+      ]
+    }
+  },
+  "world": {},
+  "notes": [
+    "from chief plan"
+  ]
+}

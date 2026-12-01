@@ -79,7 +79,7 @@ def problems(names=None):
 
 
 def stage_sources():
-    """Copy the plugin and the bench off iCloud into RUNS, where Docker can mount them reliably."""
+    """Copy the plugin and the bench into RUNS, where Docker can mount them reliably."""
     RUNS.mkdir(parents=True, exist_ok=True)
     plugin = RUNS / "plugin"
     shutil.rmtree(plugin, ignore_errors=True)

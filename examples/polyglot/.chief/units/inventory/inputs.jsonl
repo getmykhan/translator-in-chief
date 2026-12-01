@@ -1,0 +1,10 @@
+{"fn": "available", "args": [{"A1": 5}, "A1"]}
+{"fn": "available", "args": [{}, "A1"]}
+{"fn": "available", "args": [{"A1": 5}, "ZZ"]}
+{"fn": "reserve", "args": [{"A1": 5, "B2": 2}, "A1", 3]}
+{"fn": "reserve", "args": [{"A1": 5}, "A1", 5]}
+{"fn": "reserve", "args": [{"A1": 5}, "A1", 6]}
+{"fn": "reserve", "args": [{"A1": 5}, "A1", 0]}
+{"fn": "reserve", "args": [{"A1": 5}, "A1", -1]}
+{"fn": "reserve", "args": [{}, "ZZ", 1]}
+{"fn": "reserve", "args": [{"A1": 0}, "A1", 0]}

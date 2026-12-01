@@ -1,0 +1,295 @@
+{
+  "rust": {
+    "python:requests": {
+      "crate": "reqwest",
+      "features": [
+        "blocking",
+        "json"
+      ]
+    },
+    "python:httpx": {
+      "crate": "reqwest",
+      "features": [
+        "json"
+      ]
+    },
+    "python:aiohttp": {
+      "crate": "reqwest",
+      "features": [
+        "json"
+      ]
+    },
+    "python:fastapi": {
+      "crate": "axum"
+    },
+    "python:flask": {
+      "crate": "axum"
+    },
+    "python:starlette": {
+      "crate": "axum"
+    },
+    "python:uvicorn": {
+      "note": "server runner: the axum app serves itself on tokio; no crate of its own"
+    },
+    "python:django": {
+      "crate": "axum"
+    },
+    "python:pydantic": {
+      "crate": "serde",
+      "features": [
+        "derive"
+      ]
+    },
+    "python:sqlalchemy": {
+      "crate": "sqlx",
+      "features": [
+        "runtime-tokio",
+        "postgres"
+      ]
+    },
+    "python:sqlite3": {
+      "crate": "rusqlite",
+      "features": [
+        "bundled"
+      ]
+    },
+    "python:psycopg": {
+      "crate": "tokio-postgres"
+    },
+    "python:psycopg2": {
+      "crate": "tokio-postgres"
+    },
+    "python:asyncpg": {
+      "crate": "tokio-postgres"
+    },
+    "python:numpy": {
+      "crate": "ndarray"
+    },
+    "python:pandas": {
+      "crate": "polars"
+    },
+    "python:pyspark": {
+      "crate": "datafusion"
+    },
+    "python:torch": {
+      "crate": "candle-core"
+    },
+    "python:sklearn": {
+      "crate": "linfa"
+    },
+    "python:click": {
+      "crate": "clap",
+      "features": [
+        "derive"
+      ]
+    },
+    "python:typer": {
+      "crate": "clap",
+      "features": [
+        "derive"
+      ]
+    },
+    "python:yaml": {
+      "crate": "serde_yaml"
+    },
+    "python:dateutil": {
+      "crate": "chrono"
+    },
+    "python:redis": {
+      "crate": "redis"
+    },
+    "python:boto3": {
+      "crate": "aws-config"
+    },
+    "npm:express": {
+      "crate": "axum"
+    },
+    "npm:fastify": {
+      "crate": "axum"
+    },
+    "npm:koa": {
+      "crate": "axum"
+    },
+    "npm:zod": {
+      "crate": "serde",
+      "features": [
+        "derive"
+      ]
+    },
+    "npm:axios": {
+      "crate": "reqwest",
+      "features": [
+        "json"
+      ]
+    },
+    "npm:date-fns": {
+      "crate": "chrono"
+    },
+    "npm:dayjs": {
+      "crate": "chrono"
+    },
+    "npm:lodash": {
+      "crate": "itertools"
+    },
+    "npm:@prisma/client": {
+      "crate": "sqlx",
+      "features": [
+        "runtime-tokio",
+        "postgres"
+      ]
+    },
+    "npm:pg": {
+      "crate": "tokio-postgres"
+    },
+    "npm:mysql2": {
+      "crate": "sqlx",
+      "features": [
+        "runtime-tokio",
+        "mysql"
+      ]
+    },
+    "npm:uuid": {
+      "crate": "uuid",
+      "features": [
+        "v4"
+      ]
+    },
+    "go:github.com/gin-gonic/gin": {
+      "crate": "axum"
+    },
+    "go:github.com/go-chi/chi/v5": {
+      "crate": "axum"
+    },
+    "go:github.com/jackc/pgx/v5": {
+      "crate": "tokio-postgres"
+    },
+    "python:airflow": {
+      "note": "workflow: port the DAG shape and tasks; see frameworks/airflow.md"
+    }
+  },
+  "go": {
+    "python:requests": {
+      "module": "net/http"
+    },
+    "python:httpx": {
+      "module": "net/http"
+    },
+    "python:aiohttp": {
+      "module": "net/http"
+    },
+    "python:fastapi": {
+      "module": "github.com/go-chi/chi/v5"
+    },
+    "python:flask": {
+      "module": "github.com/go-chi/chi/v5"
+    },
+    "python:starlette": {
+      "module": "github.com/go-chi/chi/v5"
+    },
+    "python:uvicorn": {
+      "note": "server runner: net/http serves the port; no module of its own"
+    },
+    "python:django": {
+      "module": "github.com/go-chi/chi/v5"
+    },
+    "python:pydantic": {
+      "module": "encoding/json"
+    },
+    "python:sqlalchemy": {
+      "module": "database/sql"
+    },
+    "python:sqlite3": {
+      "module": "modernc.org/sqlite"
+    },
+    "python:psycopg": {
+      "module": "github.com/jackc/pgx/v5"
+    },
+    "python:psycopg2": {
+      "module": "github.com/jackc/pgx/v5"
+    },
+    "python:asyncpg": {
+      "module": "github.com/jackc/pgx/v5"
+    },
+    "python:numpy": {
+      "module": "gonum.org/v1/gonum"
+    },
+    "python:pandas": {
+      "module": "github.com/go-gota/gota"
+    },
+    "python:pyspark": {
+      "module": "github.com/apache/arrow/go/v15"
+    },
+    "python:torch": {
+      "note": "no direct equivalent; keep native and port inference only"
+    },
+    "python:sklearn": {
+      "note": "no direct equivalent; keep native and port inference only"
+    },
+    "python:click": {
+      "module": "github.com/spf13/cobra"
+    },
+    "python:typer": {
+      "module": "github.com/spf13/cobra"
+    },
+    "python:yaml": {
+      "module": "gopkg.in/yaml.v3"
+    },
+    "python:dateutil": {
+      "module": "time"
+    },
+    "python:redis": {
+      "module": "github.com/redis/go-redis/v9"
+    },
+    "python:boto3": {
+      "module": "github.com/aws/aws-sdk-go-v2"
+    },
+    "npm:express": {
+      "module": "github.com/go-chi/chi/v5"
+    },
+    "npm:fastify": {
+      "module": "github.com/go-chi/chi/v5"
+    },
+    "npm:koa": {
+      "module": "github.com/go-chi/chi/v5"
+    },
+    "npm:zod": {
+      "module": "github.com/go-playground/validator/v10"
+    },
+    "npm:axios": {
+      "module": "net/http"
+    },
+    "npm:date-fns": {
+      "module": "time"
+    },
+    "npm:dayjs": {
+      "module": "time"
+    },
+    "npm:lodash": {
+      "module": "slices"
+    },
+    "npm:@prisma/client": {
+      "module": "github.com/jackc/pgx/v5"
+    },
+    "npm:pg": {
+      "module": "github.com/jackc/pgx/v5"
+    },
+    "npm:mysql2": {
+      "module": "github.com/go-sql-driver/mysql"
+    },
+    "npm:uuid": {
+      "module": "github.com/google/uuid"
+    },
+    "go:github.com/gin-gonic/gin": {
+      "module": "github.com/gin-gonic/gin"
+    },
+    "go:github.com/go-chi/chi/v5": {
+      "module": "github.com/go-chi/chi/v5"
+    },
+    "go:github.com/jackc/pgx/v5": {
+      "module": "github.com/jackc/pgx/v5"
+    },
+    "python:airflow": {
+      "note": "workflow: port the DAG shape and tasks; see frameworks/airflow.md"
+    }
+  }
+}

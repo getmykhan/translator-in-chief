@@ -27,8 +27,16 @@ Bring a module into the canonical language and prove it behaves the same. The pr
 - Never edit `cases.jsonl`. Only `chief record` writes it, and `chief gate` re-runs the source to catch hand edits.
 - When the source changes, record again before you touch the translation.
 - When the canonical language cannot represent a behavior (a lone UTF-16 surrogate in a Rust `String`, say), stop and tell the developer. Offer the fixes in this order: change the source; declare the difference in `unit.json` (`"compare": {"lone_surrogates": "replace"}` compares each lone surrogate as U+FFFD, the way `String::from_utf16_lossy` writes it, and keeps every other input checked); or narrow the input spec and write the reason under `"notes"`. Never paper over it in the driver.
-- Library-bound code (numpy, pandas, torch) usually stays native. Exempt it in `.chief/config.json` under `"exempt"` with the reason, and tell the developer.
+- Training code (torch, sklearn) stays native; `chief plan` exempts it. Inference ports ([ml-inference](references/frameworks/ml-inference.md)). Otherwise library-bound code usually stays native. Propose it with `chief exempt FILE --why "reason"` and ask the developer; only a person approves an exemption (`chief exempt FILE --approve`).
 - Raised errors are compared by kind: the driver reports the source's exception class name (`ValueError`, `RangeError`).
+
+## References
+
+- [references/kinds.md](references/kinds.md): command, service and workflow units, their `unit.json` and their answers.
+- [references/world.md](references/world.md): the per-case `world` block (SQLite, Postgres, files, HTTP fakes, env, clock).
+- [references/drivers/README.md](references/drivers/README.md): drivers for languages other than Rust.
+- Framework guides: [web](references/frameworks/web.md), [databases](references/frameworks/databases.md), [dataframes](references/frameworks/dataframes.md), [airflow](references/frameworks/airflow.md), [ml-inference](references/frameworks/ml-inference.md).
+- [chieflib/packages.json](../../chieflib/packages.json): source package to destination package, per canonical language (`crate` and `features` for Rust, `module` for Go, or a `note`). Add a row for a package the plan reports with `dest: null`.
 
 ## Input specs
 

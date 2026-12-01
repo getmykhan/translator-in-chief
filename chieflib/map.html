@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<style>
+/* Layout: header with progress, then the graph (columns = dependency depth, leaves left) beside a detail panel; panel drops below at phone width.
+   Fonts are system stacks on purpose: the real `chief map` file must open offline with no network. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --line: #d8dce3; --muted: #5a6371; --fg: #121820;
+  --done: #2c8a57; --ready: #2b67c9; --world: #b57d0e; --waits: #8a93a1; --blocked: #c23f37; --exempt: #a3abb7;
+  --tint-done: #e6f3ec; --tint-ready: #e7eefa; --tint-world: #f8efdc; --tint-waits: #eef0f3; --tint-blocked: #f9e5e3; --tint-exempt: #f1f2f4;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1115; --surface: #161a20; --line: #2a3039; --muted: #9aa3b0; --fg: #e7eaee;
+  --done: #4fbf83; --ready: #6b9cf0; --world: #e0a93a; --waits: #7d8694; --blocked: #ec6a61; --exempt: #5d6571;
+  --tint-done: #15291f; --tint-ready: #172238; --tint-world: #2e2512; --tint-waits: #1d2128; --tint-blocked: #331a19; --tint-exempt: #1b1f25;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1115; --surface: #161a20; --line: #2a3039; --muted: #9aa3b0; --fg: #e7eaee;
+  --done: #4fbf83; --ready: #6b9cf0; --world: #e0a93a; --waits: #7d8694; --blocked: #ec6a61; --exempt: #5d6571;
+  --tint-done: #15291f; --tint-ready: #172238; --tint-world: #2e2512; --tint-waits: #1d2128; --tint-blocked: #331a19; --tint-exempt: #1b1f25;
+  color-scheme: dark }
+
+body { margin: 0 }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 20px; }
+
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+h1 { margin: 2px 0 0; font-size: 24px; font-weight: 650; letter-spacing: -.01em; text-wrap: balance; }
+.progress { min-width: 260px; flex: 0 1 360px; display: flex; flex-direction: column; gap: 6px; }
+.progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.progress strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.progress span { color: var(--muted); font-size: 13px; }
+.bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.bar i { display: block; height: 100%; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+.swatch.hatch { background: repeating-linear-gradient(135deg, var(--exempt) 0 2px, transparent 2px 5px); outline: 1px solid var(--exempt); }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+
+.graph-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.graph-scroll { overflow-x: auto; }
+.graph { position: relative; padding: 16px; }
+.graph svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.cols { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 196px; gap: 64px; }
+.col { display: flex; flex-direction: column; gap: 12px; }
+.col-head { font-family: var(--mono); font-size: 11px; color: var(--muted); padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+
+.node { all: unset; box-sizing: border-box; cursor: pointer; position: relative; z-index: 1; display: grid; gap: 3px;
+  padding: 8px 10px 8px 12px; border-radius: 6px; background: var(--tint); border: 1px solid var(--line);
+  border-left: 4px solid var(--c); transition: opacity .15s, box-shadow .15s; }
+.node:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.node .name { font-weight: 600; font-size: 13.5px; }
+.node .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.node .file { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node[data-status="exempt"] { background: repeating-linear-gradient(135deg, var(--tint-exempt) 0 6px, var(--surface) 6px 12px); }
+.node.sel { box-shadow: 0 0 0 2px var(--fg); }
+.node.reach { box-shadow: 0 0 0 1.5px var(--fg); }
+.node .dist { position: absolute; top: -8px; right: 8px; font-family: var(--mono); font-size: 10.5px; background: var(--fg); color: var(--surface); border-radius: 3px; padding: 0 5px; }
+.graph.focus .node:not(.sel):not(.reach):not(.need) { opacity: .38; }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.edge.need { stroke: var(--muted); stroke-dasharray: 4 3; }
+.edge.reach { stroke: var(--fg); stroke-width: 2; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel h2 { margin: 0; font-size: 18px; font-weight: 650; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--c); background: var(--tint); border-radius: 999px; padding: 2px 9px; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kind { font-size: 12px; color: var(--muted); }
+.why { margin: 0; font-size: 13px; padding: 8px 10px; border-radius: 6px; background: var(--tint); }
+.sec h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sec ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mono { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.ev { display: grid; gap: 1px; }
+.ev b { font-weight: 600; font-size: 13px; }
+.ev .mono { color: var(--muted); }
+.pkg { display: flex; justify-content: space-between; gap: 10px; }
+.pkg .none { color: var(--blocked); }
+.cmd { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 6px 6px 10px; }
+.cmd code { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.cmd button { font: inherit; font-size: 12px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 4px; padding: 3px 8px; }
+.cmd button:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.hint { font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .node { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">@@EYEBROW@@</div>
+      <h1>@@NAME@@</h1>
+    </div>
+    <div class="progress" aria-label="migration progress">
+      <div class="progress-top"><strong id="prog">@@PROGRESS@@</strong><span id="progsub"></span></div>
+      <div class="bar" id="bar"></div>
+    </div>
+  </header>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="main">
+    <div class="graph-card">
+      <div class="graph-scroll">
+        <div class="graph" id="graph">
+          <svg id="edges" aria-hidden="true"></svg>
+          <div class="cols" id="cols"></div>
+        </div>
+      </div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <p class="hint">Click a unit to see what it needs and what a change to it reaches. Columns are dependency depth: a unit sits one column right of its deepest dependency.</p>
+</div>
+
+<script id="plan" type="application/json">
+@@DATA@@
+</script>
+
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById("plan").textContent);
+  const plan = data;
+  const S = {
+    "done": ["done", "--done", "--tint-done"], "ready": ["ready", "--ready", "--tint-ready"],
+    "needs-world": ["needs world", "--world", "--tint-world"], "waits": ["waits", "--waits", "--tint-waits"],
+    "blocked": ["blocked", "--blocked", "--tint-blocked"], "exempt": ["exempt", "--exempt", "--tint-exempt"],
+  };
+  const units = Object.fromEntries(plan.units.map(u => [u.name, u]));
+  // tolerate a hand-edited plan: unknown deps and edge targets are skipped, odd statuses read as waits
+  plan.units.forEach(u => {
+    u.files = u.files || []; u.packages = u.packages || []; u.world = u.world || {};
+    u.deps = (u.deps || []).filter(d => units[d]);
+    u.edges = (u.edges || []).filter(e => units[e.to]);
+    if (!S[u.status]) u.status = "waits";
+  });
+  const dependents = {};
+  plan.units.forEach(u => u.deps.forEach(d => (dependents[d] ||= []).push(u.name)));
+  const depth = {};
+  const visiting = new Set();
+  const depthOf = n => {
+    if (n in depth) return depth[n];
+    if (visiting.has(n)) return 0;
+    visiting.add(n);
+    const d = units[n].deps.length ? 1 + Math.max(...units[n].deps.map(depthOf)) : 0;
+    visiting.delete(n);
+    return (depth[n] = d);
+  };
+  plan.units.forEach(u => depthOf(u.name));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const tint = st => `--c:var(${S[st][1]});--tint:var(${S[st][2]})`;
+
+  // header: bar + legend (the progress text is server-rendered)
+  const counted = plan.units.filter(u => u.status !== "exempt");
+  document.getElementById("progsub").textContent = `${plan.units.length - counted.length} exempt`;
+  const order = ["done", "ready", "needs-world", "waits", "blocked"];
+  document.getElementById("bar").innerHTML = order.map(st => {
+    const n = counted.filter(u => u.status === st).length;
+    return n ? `<i style="width:${(100 * n) / counted.length}%;background:var(${S[st][1]})" title="${S[st][0]}: ${n}"></i>` : "";
+  }).join("");
+  document.getElementById("legend").innerHTML = [...order, "exempt"].map(st => {
+    const n = plan.units.filter(u => u.status === st).length;
+    return `<span><i class="swatch${st === "exempt" ? " hatch" : ""}" style="${tint(st)}"></i>${S[st][0]} · ${n}</span>`;
+  }).join("");
+
+  // columns
+  const maxD = plan.units.length ? Math.max(...Object.values(depth)) : -1;
+  const cols = document.getElementById("cols");
+  for (let d = 0; d <= maxD; d++) {
+    const names = plan.units.filter(u => depth[u.name] === d).map(u => u.name);
+    cols.insertAdjacentHTML("beforeend", `<div class="col"><div class="col-head">${d === 0 ? "depth 0 · no dependencies" : "depth " + d}</div>${names.map(n => {
+      const u = units[n];
+      return `<button class="node" id="n-${esc(n)}" data-name="${esc(n)}" data-status="${u.status}" style="${tint(u.status)}">
+        <span class="name">${esc(n)}</span>
+        <span class="meta"><span>${esc(u.kind)}</span><span>${S[u.status][0]}</span></span>
+        <span class="file">${u.files.length ? esc(u.files[0]) + (u.files.length > 1 ? ` +${u.files.length - 1}` : "") : "(no files)"}</span></button>`;
+    }).join("")}</div>`);
+  }
+
+  // impact: breadth first through dependents, shortest path per unit
+  function reach(start) {
+    const out = new Map([[start, [start]]]);
+    const q = [start];
+    while (q.length) {
+      const cur = q.shift();
+      for (const n of (dependents[cur] || []).slice().sort()) if (!out.has(n)) { out.set(n, [...out.get(cur), n]); q.push(n); }
+    }
+    out.delete(start);
+    return out;
+  }
+
+  const graph = document.getElementById("graph");
+  const svg = document.getElementById("edges");
+  let selected = units[data.next] ? data.next : (plan.units[0] || {}).name;
+
+  function drawEdges() {
+    const g = graph.getBoundingClientRect();
+    svg.setAttribute("width", graph.scrollWidth); svg.setAttribute("height", graph.scrollHeight);
+    const r = selected ? reach(selected) : new Map();
+    const paths = [];
+    plan.units.forEach(u => u.deps.forEach(d => {
+      const a = document.getElementById("n-" + d).getBoundingClientRect();
+      const b = document.getElementById("n-" + u.name).getBoundingClientRect();
+      const x1 = a.right - g.left, y1 = a.top + a.height / 2 - g.top, x2 = b.left - g.left, y2 = b.top + b.height / 2 - g.top;
+      const mid = (x1 + x2) / 2;
+      const onReach = selected && (d === selected || r.has(d)) && r.has(u.name);
+      const isNeed = selected && u.name === selected;
+      paths.push(`<path class="edge${onReach ? " reach" : isNeed ? " need" : ""}" d="M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}"/>`);
+    }));
+    paths.sort((p, q) => (p.includes("reach") || p.includes("need")) - (q.includes("reach") || q.includes("need")));
+    svg.innerHTML = paths.join("");
+  }
+
+  const shq = s => /^[A-Za-z0-9_.\/-]+$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
+
+  function select(name) {
+    selected = name;
+    const u = units[name];
+    const r = reach(name);
+    graph.classList.toggle("focus", true);
+    document.querySelectorAll(".node").forEach(el => {
+      const n = el.dataset.name;
+      el.classList.toggle("sel", n === name);
+      el.classList.toggle("reach", r.has(n));
+      el.classList.toggle("need", u.deps.includes(n));
+      el.querySelector(".dist")?.remove();
+      if (r.has(n)) el.insertAdjacentHTML("beforeend", `<span class="dist">+${r.get(n).length - 1}</span>`);
+      el.setAttribute("aria-pressed", n === name ? "true" : "false");
+    });
+    drawEdges();
+
+    const pkgs = u.packages.length ? u.packages.map(p => `<li class="pkg mono"><span>${esc(p.source)}</span>${
+      p.dest == null ? `<span class="none">unmapped</span>` : `<span>${esc((p.dest && (p.dest.crate || p.dest.module || p.dest.note)) || JSON.stringify(p.dest))}</span>`}</li>`).join("") : `<li class="hint">none</li>`;
+    const world = Object.keys(u.world || {});
+    const needs = u.edges.length ? u.edges.map(e => `<li class="ev"><b>${esc(e.to)} <span class="kind">· ${S[units[e.to].status][0]} · via ${esc(e.via)}</span></b><span class="mono">${esc(e.evidence)}</span></li>`).join("") : `<li class="hint">nothing: this unit can port first</li>`;
+    const reached = r.size ? [...r.entries()].sort((a, b) => a[1].length - b[1].length || a[0].localeCompare(b[0])).map(([n, p]) => `<li class="ev"><b>${esc(n)}</b><span class="mono">${p.map(esc).join(" ← ")}</span></li>`).join("") : `<li class="hint">no other unit depends on this one</li>`;
+    const cmd = u.files.length ? `chief impact ${shq(u.files[0])}` : "";
+
+    document.getElementById("panel").innerHTML = `
+      <div class="row"><h2>${esc(name)}</h2><span class="pill" style="${tint(u.status)}">${S[u.status][0]}</span><span class="kind">${esc(u.kind)}</span></div>
+      ${u.why ? `<p class="why" style="${tint(u.status)}">${esc(u.why)}</p>` : ""}
+      <div class="sec"><h3>Files</h3><ul>${u.files.length ? u.files.map(f => `<li class="mono">${esc(f)}</li>`).join("") : `<li class="hint">(no files)</li>`}</ul></div>
+      ${u.target ? `<div class="sec"><h3>Ports to</h3><div class="mono">${esc(u.target)}</div></div>` : ""}
+      <div class="sec"><h3>A change here reaches ${r.size} unit${r.size === 1 ? "" : "s"}</h3><ul>${reached}</ul></div>
+      <div class="sec"><h3>Needs</h3><ul>${needs}</ul></div>
+      <div class="sec"><h3>Packages</h3><ul>${pkgs}</ul></div>
+      ${world.length ? `<div class="sec"><h3>World</h3><div class="mono">${world.map(esc).join(", ")}</div></div>` : ""}
+      ${cmd ? `<div class="cmd"><code id="cmdtext">${esc(cmd)}</code><button type="button" id="copy">Copy</button></div>` : ""}`;
+    document.getElementById("copy")?.addEventListener("click", e => {
+      const btn = e.currentTarget;
+      navigator.clipboard.writeText(cmd).then(() => { btn.textContent = "Copied"; }, () => {
+        const range = document.createRange(); range.selectNodeContents(document.getElementById("cmdtext"));
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); btn.textContent = "Selected";
+      });
+    });
+  }
+
+  cols.addEventListener("click", e => { const b = e.target.closest(".node"); if (b) select(b.dataset.name); });
+  new ResizeObserver(drawEdges).observe(graph);
+  if (selected) select(selected);
+  else document.getElementById("panel").innerHTML = `<p class="hint">no units in .chief/plan.json</p>`;
+})();
+</script>
+</body>
+</html>

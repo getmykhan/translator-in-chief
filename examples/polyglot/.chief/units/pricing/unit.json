@@ -1,0 +1,48 @@
+{
+  "kind": "module",
+  "sources": [
+    "web/pricing.ts"
+  ],
+  "target": "dest/src/pricing.rs",
+  "api": {
+    "quote": {
+      "args": [
+        {
+          "int": [
+            0,
+            20000
+          ]
+        },
+        {
+          "int": [
+            0,
+            120
+          ]
+        },
+        {
+          "enum": [
+            null,
+            null,
+            "SAVE5",
+            "SAVE5",
+            "save5"
+          ]
+        }
+      ]
+    },
+    "volumeDiscountPct": {
+      "args": [
+        {
+          "int": [
+            -5,
+            120
+          ]
+        }
+      ]
+    }
+  },
+  "world": {},
+  "notes": [
+    "from chief plan"
+  ]
+}

@@ -44,15 +44,62 @@ class SkillsTest(unittest.TestCase):
                     self.assertTrue((path.parent / target).exists())
 
 
+class MigrateSkillTest(unittest.TestCase):
+    def test_skill_links_resolve(self):
+        skill = ROOT / "skills/chief-migrate/SKILL.md"
+        self.assertTrue(skill.exists())
+        fm = frontmatter(skill)
+        self.assertEqual(fm["name"], "chief-migrate")
+        self.assertTrue(fm["description"].startswith("Use when"))
+        guides = ROOT / "skills/chief-translate/references/frameworks"
+        names = ["web", "databases", "dataframes", "airflow", "ml-inference"]
+        translate = (ROOT / "skills/chief-translate/SKILL.md").read_text()
+        for n in names:
+            self.assertTrue((guides / f"{n}.md").exists(), n)
+            self.assertIn(f"references/frameworks/{n}.md", translate)
+        self.assertIn("drivers/README.md", (ROOT / "skills/chief-setup/SKILL.md").read_text())
+
+
+class DriverTemplateTest(unittest.TestCase):
+    def test_go_template_matches_fixture(self):
+        guide = (ROOT / "skills/chief-translate/references/drivers/go.md").read_text()
+        block = re.search(r"```go\n(.*?)\n```", guide, re.S).group(1)
+        fixture = (ROOT / "tests/docker/fixtures/go/canon/cmd/chief_driver/main.go").read_text()
+        self.assertEqual(block, fixture.rstrip("\n"))
+
+    def test_c_template_matches_fixture(self):
+        guide = (ROOT / "skills/chief-translate/references/drivers/c.md").read_text()
+        block = re.search(r"```c\n(.*?)\n```", guide, re.S).group(1)
+        fixture = (ROOT / "tests/docker/fixtures/c/chief_driver.c").read_text()
+        self.assertEqual(block, fixture.rstrip("\n"))
+
+    def test_haskell_template_matches_fixture(self):
+        guide = (ROOT / "skills/chief-translate/references/drivers/haskell.md").read_text()
+        block = re.search(r"```haskell\n(.*?)\n```", guide, re.S).group(1)
+        fixture = (ROOT / "tests/docker/fixtures/haskell/canon/app/ChiefDriver.hs").read_text()
+        self.assertEqual(block, fixture.rstrip("\n"))
+
+    def test_swift_template_matches_fixture(self):
+        guide = (ROOT / "skills/chief-translate/references/drivers/swift.md").read_text()
+        block = re.search(r"```swift\n(.*?)\n```", guide, re.S).group(1)
+        fixture = (ROOT / "tests/docker/fixtures/swift/canon/Sources/chief-driver/main.swift").read_text()
+        self.assertEqual(block, fixture.rstrip("\n"))
+
+
 class ManifestTest(unittest.TestCase):
     def test_names_and_versions_agree(self):
         plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
         self.assertEqual([p["name"] for p in market["plugins"]], [plugin["name"]])
         self.assertNotIn("version", market["plugins"][0], "version lives in plugin.json only")
-        chief_version = re.search(r'__version__ = "([^"]+)"', (ROOT / "bin/chief").read_text()).group(1)
+        chief_version = re.search(r'__version__ = "([^"]+)"', (ROOT / "chieflib/core.py").read_text()).group(1)
         self.assertEqual(plugin["version"], chief_version)
         self.assertIn(f"## [{chief_version}]", (ROOT / "CHANGELOG.md").read_text())
+
+    def test_version_matches_changelog(self):
+        plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+        top = re.search(r"^## \[(\d[^\]]*)\]", (ROOT / "CHANGELOG.md").read_text(), re.M).group(1)
+        self.assertEqual(plugin["version"], top)
 
     def test_hooks_call_the_bundled_cli(self):
         hooks = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]

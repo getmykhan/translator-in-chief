@@ -11,7 +11,7 @@ Keep `float_roundtrip`. Without it serde_json can parse a float one ULP off (`27
 Save as `examples/chief_driver.rs` and fill in `call` and `scenario`. One driver serves every unit in the crate; `chief` passes the unit name as the first argument.
 
 ```rust
-//! chief driver (wire protocol v1): lets `chief verify` call this crate.
+//! chief driver (wire protocol v2): lets `chief verify` call this crate.
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use std::panic::{self, AssertUnwindSafe};
@@ -119,6 +119,42 @@ fn main() {
     writeln!(out, "{}", json!({ "$elapsed_ns": elapsed as u64 })).expect("stdout");
 }
 ```
+
+## Rich values (protocol v2)
+
+Add these helpers next to `float_out` when a unit returns tables, tensors or timestamps. They build the tagged JSON with `serde_json` alone.
+
+```rust
+const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+fn b64(bytes: &[u8]) -> String {
+    let mut s = String::new();
+    for c in bytes.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            if i <= c.len() { s.push(B64[(n >> (18 - 6 * i) & 63) as usize] as char) } else { s.push('=') }
+        }
+    }
+    s
+}
+
+/// `dtype` is "f32", "f64", "i32", "i64", "u8", ... or "bool"; `le` is the values as little-endian bytes
+/// (`vals.iter().flat_map(|v| v.to_le_bytes()).collect()`), row-major.
+fn tensor_out(dtype: &str, shape: &[usize], le: &[u8]) -> Value {
+    json!({"$tensor": {"dtype": dtype, "shape": shape, "data": b64(le)}})
+}
+
+fn table_out(columns: &[&str], rows: Vec<Vec<Value>>) -> Value {
+    json!({"$table": {"columns": columns, "rows": rows}})
+}
+
+/// RFC 3339 / ISO 8601 text, e.g. chrono's `dt.to_rfc3339()`. A trailing `Z` is fine.
+fn time_out(iso: &str) -> Value {
+    json!({"$time": iso})
+}
+```
+
+A map with non-string keys is `{"$map": [[key, value], ...]}`; order does not matter. Read incoming `$tensor`, `$table` and `$time` arguments from `v["$tensor"]["data"]` and friends.
 
 ## Conventions
 

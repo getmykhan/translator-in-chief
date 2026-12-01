@@ -1,0 +1,13 @@
+{"fn": "volumeDiscountPct", "args": [9]}
+{"fn": "volumeDiscountPct", "args": [10]}
+{"fn": "volumeDiscountPct", "args": [19]}
+{"fn": "volumeDiscountPct", "args": [20]}
+{"fn": "volumeDiscountPct", "args": [49]}
+{"fn": "volumeDiscountPct", "args": [50]}
+{"fn": "quote", "args": [1, 10, null]}
+{"fn": "quote", "args": [1, 10, "SAVE5"]}
+{"fn": "quote", "args": [100, 1, "SAVE5"]}
+{"fn": "quote", "args": [1250, 50, "SAVE5"]}
+{"fn": "quote", "args": [3, 10, null]}
+{"fn": "quote", "args": [1, 5, "x"]}
+{"fn": "quote", "args": [0, 0, null]}

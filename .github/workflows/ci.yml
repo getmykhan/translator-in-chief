@@ -59,3 +59,12 @@ jobs:
         with:
           node-version: 24
       - run: npx --yes @anthropic-ai/claude-code plugin validate --strict .
+
+  polyglot:
+    name: polyglot proof (six teams, one gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f docker/e2e.Dockerfile -t chief-polyglot:dev .
+      - run: bash tests/docker/polyglot.sh all

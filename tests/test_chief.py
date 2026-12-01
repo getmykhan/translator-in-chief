@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import contextlib
-import importlib.machinery
-import importlib.util
 import io
 import json
 import os
@@ -15,12 +13,12 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-loader = importlib.machinery.SourceFileLoader("chief", str(ROOT / "bin" / "chief"))
-spec = importlib.util.spec_from_loader("chief", loader)
-chief = importlib.util.module_from_spec(spec)
-loader.exec_module(chief)
+sys.path.insert(0, str(ROOT))
+import chieflib as chief  # noqa: E402
+
 HAS_NODE = shutil.which("node") is not None
 
 PY_SOURCE = '''
@@ -67,6 +65,40 @@ def run(args, cwd):
     finally:
         os.chdir(old)
     return code, out.getvalue() + err.getvalue()
+
+
+class LoadConfigTest(unittest.TestCase):
+    def test_configured_language_merges_over_the_built_in_entry(self):
+        before = json.dumps(chief.LANGUAGES, sort_keys=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".chief").mkdir()
+            (Path(tmp) / ".chief" / "config.json").write_text(
+                json.dumps({"canonical": "go", "languages": {"go": {"cwd": "go"}}}))
+            go = chief.load_config(Path(tmp))["languages"]["go"]
+        self.assertEqual(go["ext"], [".go"])
+        self.assertEqual(go["driver"], chief.LANGUAGES["go"]["driver"])
+        self.assertEqual((go["cwd"], go["name"]), ("go", "go"))
+        self.assertEqual(json.dumps(chief.LANGUAGES, sort_keys=True), before)
+
+
+@unittest.skipUnless(shutil.which("go"), "go not installed")
+class GoBuildTest(unittest.TestCase):
+    def test_go_builds_when_git_cannot_read_the_repo(self):
+        # a CI checkout owned by another user, or a .git the container cannot read: chief never needs the VCS stamp
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(chief.drivers, "_built", set()):
+            root = Path(tmp)
+            (root / ".git").mkdir()
+            (root / "go.mod").write_text("module m\n\ngo 1.21\n")
+            (root / "main.go").write_text("package main\n\nfunc main() {}\n")
+            chief.build(root, {}, {**chief.LANGUAGES["go"], "name": "go"})
+
+
+class EntryPointTest(unittest.TestCase):
+    def test_entry_point_runs_from_any_cwd(self):
+        r = subprocess.run([sys.executable, str(ROOT / "bin" / "chief"), "--version"],
+                           cwd=tempfile.gettempdir(), capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(r.stdout.startswith("chief 0.4.0"), r.stdout)
 
 
 class GenTest(unittest.TestCase):
@@ -174,6 +206,23 @@ class PythonDriverTest(unittest.TestCase):
                                   input='{"fn": "dump", "args": [[1]]}\n', capture_output=True, text=True)
             self.assertEqual(json.loads(proc.stdout.splitlines()[0]), {"ok": "[1]"}, proc.stderr)
 
+    def test_module_inside_a_package_keeps_its_imports(self):
+        # A file in a package uses relative and absolute package imports; no PYTHONPATH needed.
+        with tempfile.TemporaryDirectory() as d:
+            pkg = Path(d) / "app" / "core"
+            pkg.mkdir(parents=True)
+            (pkg.parent / "__init__.py").write_text("")
+            (pkg / "__init__.py").write_text("")
+            (pkg / "helper.py").write_text("BASE = 10\n")
+            mod = pkg / "lang.py"
+            mod.write_text("from .helper import BASE\nfrom app.core.helper import BASE as B2\n\n"
+                           "def f(x: int) -> int:\n    return x + BASE + B2\n")
+            driver = [sys.executable, str(ROOT / "drivers" / "python_driver.py"), str(mod)]
+            proc = subprocess.run(driver, input='{"fn": "f", "args": [1]}\n', capture_output=True, text=True, cwd="/")
+            self.assertEqual(json.loads(proc.stdout.splitlines()[0]), {"ok": 21}, proc.stderr)
+            listed = subprocess.run(driver, capture_output=True, text=True, cwd="/", env={**os.environ, "CHIEF_MODE": "list"})
+            self.assertEqual(list(json.loads(listed.stdout)["functions"]), ["f"], listed.stderr)
+
     def test_listing_infers_specs_from_hints(self):
         with tempfile.TemporaryDirectory() as d:
             mod = Path(d) / "m.py"
@@ -204,6 +253,48 @@ class NodeDriverTest(unittest.TestCase):
             rows = [json.loads(line) for line in proc.stdout.splitlines()]
             self.assertEqual(rows[:4], [{"ok": 2}, {"ok": {"$int": str(2**70)}}, {"err": "Bad"},
                                         {"ok": [{"ok": 2}, {"ok": 5}]}])
+
+
+class DriverLimitTest(unittest.TestCase):
+    """Two sides that both fail to encode a value would match; a driver limit is never recorded behavior."""
+
+    def setUp(self):
+        WorkflowTest.setUp(self)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def chief(self, *args):
+        return run(list(args), self.repo)
+
+    def test_a_value_chief_cannot_record_keeps_the_gate_red(self):
+        (self.repo / "py/graph.py").write_text("class _Graph: pass\ndef build(n: int):\n    return _Graph()\n")
+        (self.repo / "js/graph.mjs").write_text("export const build = (n) => () => n;\n")
+        self.chief("init", "--canonical", "javascript", "--sources", "py")
+        code, out = self.chief("add", "py/graph.py", "--target", "js/graph.mjs")
+        self.assertEqual(code, 0, out)
+        code, out = self.chief("record", "graph")
+        self.assertEqual(code, 0, out)
+        self.assertIn("chief:unencodable:_Graph", out)
+        code, out = self.chief("status")
+        self.assertEqual(code, 1, out)
+        self.assertIn("graph: ", out)
+        self.assertIn("driver limits, e.g. build -> chief:unencodable:_Graph", out)
+
+    def test_recorded_code_never_sees_inherited_cloud_credentials(self):
+        (self.repo / "py/creds.py").write_text(
+            "import os\ndef creds(n: int):\n"
+            "    return [os.environ.get(k) for k in ('AWS_SECRET_ACCESS_KEY', 'GOOGLE_APPLICATION_CREDENTIALS',"
+            " 'AZURE_CLIENT_SECRET', 'AWS_CONFIG_FILE', 'CHIEF_KEEPS_THIS')]\n")
+        self.chief("init", "--canonical", "javascript", "--sources", "py")
+        self.assertEqual(self.chief("add", "py/creds.py", "--target", "js/creds.mjs")[0], 0)
+        leak = {"AWS_SECRET_ACCESS_KEY": "s3cret", "GOOGLE_APPLICATION_CREDENTIALS": "/k.json",
+                "AZURE_CLIENT_SECRET": "az", "CHIEF_KEEPS_THIS": "yes"}
+        with mock.patch.dict(os.environ, leak):
+            code, out = self.chief("record", "creds")
+        self.assertEqual(code, 0, out)
+        _, cases = chief.load_cases(self.repo, "creds")
+        self.assertEqual(cases[0]["expect"], {"ok": [None, None, None, os.devnull, "yes"]})
 
 
 @unittest.skipUnless(HAS_NODE, "node not installed")
@@ -302,7 +393,28 @@ class WorkflowTest(unittest.TestCase):
         cfg = json.loads(cfg_path.read_text())
         cfg["exempt"] = {"py/extra.py": "uses numpy; runs natively"}
         cfg_path.write_text(json.dumps(cfg))
+        code, out = self.chief("status")
+        self.assertEqual(code, 1, "an exemption nobody approved must not turn status green")
+        self.assertIn("py/extra.py: exemption not approved by a person (uses numpy; runs natively)", out)
+        self.assertIn("chief exempt py/extra.py --approve", out)
+        code, out = self.chief("exempt", "py/extra.py", "--approve")
+        self.assertEqual(code, 0, out)
+        entry = json.loads(cfg_path.read_text())["exempt"]["py/extra.py"]
+        self.assertEqual(entry["why"], "uses numpy; runs natively")
+        self.assertTrue(entry["approved_by"])
         self.assertEqual(self.chief("status")[0], 0)
+
+    def test_exempt_proposes_without_approving(self):
+        self.bring_in()
+        (self.repo / "py/extra.py").write_text("def f(x): return x\n")
+        code, out = self.chief("exempt", "py/extra.py", "--why", "runs natively")
+        self.assertEqual(code, 0, out)
+        cfg = json.loads((self.repo / ".chief/config.json").read_text())
+        self.assertEqual(cfg["exempt"]["py/extra.py"], "runs natively")
+        code, out = self.chief("status")
+        self.assertEqual(code, 1)
+        self.assertIn("exemption not approved by a person", out)
+        self.assertEqual(self.chief("exempt", "py/nope.py", "--approve")[0], 2, "approving an unknown entry is an error")
 
     def test_hooks(self):
         self.bring_in()
@@ -325,6 +437,60 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(blocked["decision"], "block")
         self.assertIsNone(hook("stop", {"cwd": str(self.repo), "stop_hook_active": True}))
         self.assertIn("javascript is the canonical", ctx(hook("session", {"cwd": str(self.repo)})))
+
+
+@unittest.skipUnless(HAS_NODE, "node not installed")
+class RatchetGateTest(unittest.TestCase):
+    """One of two planned units migrated: the gate stays green and reports progress."""
+
+    setUp, tearDown, chief = WorkflowTest.setUp, WorkflowTest.tearDown, WorkflowTest.chief
+
+    def test_with_plan_planned_files_do_not_fail(self):
+        (self.repo / "py" / "other.py").write_text("def f(x): return x\n")
+        self.assertEqual(self.chief("init", "--canonical", "javascript", "--sources", "py")[0], 0)
+        code, out = self.chief("plan", "--apply")
+        self.assertEqual(code, 0, out)
+        shutil.rmtree(self.repo / ".chief/units/other")
+        unit_path = self.repo / ".chief/units/money/unit.json"
+        unit = json.loads(unit_path.read_text())
+        unit["target"] = "js/money.mjs"
+        unit["api"]["split"]["args"] = [{"int": [-50, 50]}, {"int": [-2, 6]}]
+        unit_path.write_text(json.dumps(unit))
+        self.assertEqual(self.chief("record", "money")[0], 0)
+        self.assertEqual(self.chief("verify", "money")[0], 0)
+        code, out = self.chief("status")
+        self.assertEqual(code, 0, out)
+        self.assertIn("progress: 1/2 units migrated", out)
+        code, out = self.chief("gate")
+        self.assertEqual(code, 0, out)
+        self.assertIn("progress: 1/2 units migrated", out)
+        self.assertEqual(chief.planned(self.repo, chief.load_config(self.repo)), ["py/other.py"])
+
+    def test_progress_counts_exempt_units(self):
+        (self.repo / "py" / "other.py").write_text("def f(x): return x\n")
+        self.assertEqual(self.chief("init", "--canonical", "javascript", "--sources", "py")[0], 0)
+        cfg_path = self.repo / ".chief/config.json"
+        cfg = json.loads(cfg_path.read_text())
+        cfg["exempt"] = {"py/other.py": {"why": "runs natively", "approved_by": "Dana"}}
+        cfg_path.write_text(json.dumps(cfg))
+        code, out = self.chief("plan")
+        self.assertEqual(code, 0, out)
+        code, out = self.chief("status")
+        self.assertIn("progress: 0/1 units migrated, 1 exempt", out)
+
+    def test_hand_exempted_plan_unit_needs_approval(self):
+        (self.repo / "py" / "other.py").write_text("def f(x): return x\n")
+        self.assertEqual(self.chief("init", "--canonical", "javascript", "--sources", "py")[0], 0)
+        self.assertEqual(self.chief("plan")[0], 0)
+        plan_path = self.repo / ".chief/plan.json"
+        p = json.loads(plan_path.read_text())
+        for u in p["units"]:
+            if u["files"] == ["py/other.py"]:
+                u.update(status="exempt", why="too hard", keep=True)
+        plan_path.write_text(json.dumps(p))
+        code, out = self.chief("status")
+        self.assertEqual(code, 1, out)
+        self.assertIn("other: exempt in .chief/plan.json without a person's approval", out)
 
 
 import unittest.mock  # noqa: E402  (used in WorkflowTest.test_hooks)

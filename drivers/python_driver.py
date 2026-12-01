@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""chief driver for Python modules (wire protocol v1, see docs/protocol.md).
+"""chief driver for Python modules (wire protocol v2, see skills/chief-translate/references/protocol.md).
 
 Usage: python3 python_driver.py MODULE.py < calls.jsonl > results.jsonl
 CHIEF_MODE=list prints the module's public functions and classes instead.
@@ -14,18 +14,83 @@ import inspect
 import json
 import math
 import os
+import re
+import struct
 import sys
 import time
 import typing
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
 MAX_SAFE = 2**53 - 1
+CODES = {"f16": "e", "f32": "f", "f64": "d", "i8": "b", "i16": "h", "i32": "i", "i64": "q",
+         "u8": "B", "u16": "H", "u32": "I", "u64": "Q", "bool": "?"}
+
+
+_ISO = re.compile(r"^(.+T\d\d:\d\d:\d\d)(?:[.,](\d+))?(Z|z|[+-]\d\d(?::?\d\d)?)?$")
+
+
+def iso(s):
+    """fromisoformat for 3.9: any fraction length, Z, and +HHMM offsets."""
+    m = _ISO.match(s)
+    if m:
+        head, frac, tz = m.groups()
+        tz = "+00:00" if tz in ("Z", "z") else tz or ""
+        if tz:
+            tz = tz[:3] + ":" + (tz[-2:] if len(tz.replace(":", "")) > 3 else "00")
+        s = head + ("." + frac[:6].ljust(6, "0") if frac else "") + tz
+    return datetime.fromisoformat(s)
+
+
+def untuple(x):
+    return tuple(untuple(v) for v in x) if isinstance(x, list) else x
+
+
+def tensor_in(t):
+    raw, dtype, shape = base64.b64decode(t["data"]), t["dtype"], t["shape"]
+    try:
+        import numpy
+
+        code = "?" if dtype == "bool" else f"<{dtype[0]}{int(dtype[1:]) // 8}"
+        return numpy.frombuffer(raw, dtype=code).reshape(shape).copy()  # frombuffer is read-only; code may write in place
+    except ImportError:
+        n = len(raw) // struct.calcsize("<" + CODES[dtype])
+        flat = list(struct.unpack(f"<{n}{CODES[dtype]}", raw))
+        for n in reversed(shape[1:]):
+            flat = [flat[i:i + n] for i in range(0, len(flat), n)]
+        return flat
+
+
+def table_in(t):
+    try:
+        import pandas
+
+        return pandas.DataFrame(t["rows"], columns=t["columns"])
+    except ImportError:
+        return [dict(zip(t["columns"], row)) for row in t["rows"]]
+
+
+def tensor_out(a):
+    if hasattr(a, "detach") and hasattr(a, "numpy"):
+        a = a.detach().cpu().numpy()
+    kind, size = a.dtype.kind, a.dtype.itemsize * 8
+    name = "bool" if kind == "b" else f"{kind}{size}"
+    if name not in CODES:
+        raise TypeError(name)
+    return {"$tensor": {"dtype": name, "shape": list(a.shape), "data": base64.b64encode(a.tobytes()).decode()}}
 
 
 def load(path):
     sys.dont_write_bytecode = True  # leave no __pycache__ in the team's source folder
     path = Path(path).resolve()
+    if (path.parent / "__init__.py").is_file():  # inside a package: import it by its dotted name, as the app does
+        top = path.parent
+        while (top.parent / "__init__.py").is_file():
+            top = top.parent
+        sys.path.insert(0, str(top.parent))
+        parts = path.relative_to(top.parent).with_suffix("").parts
+        return importlib.import_module(".".join(parts[:-1] if parts[-1] == "__init__" else parts))
     sys.path.insert(0, str(path.parent))  # let the module import its siblings
     name = f"chief_subject_{path.stem}"  # never shadows the stdlib, even for a team file named random.py
     spec = importlib.util.spec_from_file_location(name, path)
@@ -52,12 +117,27 @@ def enc(x):
         return enc(x.value)
     if dataclasses.is_dataclass(x) and not isinstance(x, type):
         return enc(dataclasses.asdict(x))
+    if isinstance(x, datetime):
+        return {"$time": x.isoformat()}
+    if isinstance(x, date):
+        return {"$date": x.isoformat()}
+    if hasattr(x, "detach") and hasattr(x, "numpy"):  # torch tensor
+        return tensor_out(x)
+    if hasattr(x, "shape") and hasattr(x, "dtype") and hasattr(x, "tobytes") and getattr(x.dtype, "kind", "") in "fiub":
+        return enc(x.item()) if callable(getattr(x, "item", None)) and not x.shape else tensor_out(x)
+    if hasattr(x, "columns") and hasattr(x, "itertuples"):  # pandas DataFrame
+        return {"$table": {"columns": [str(c) for c in x.columns],
+                           "rows": [enc(list(r)) for r in x.itertuples(index=False, name=None)]}}
+    if callable(getattr(x, "item", None)) and not getattr(x, "shape", None):  # numpy scalar
+        return enc(x.item())
     if isinstance(x, (list, tuple)):
         return [enc(v) for v in x]
     if isinstance(x, (set, frozenset)):
         return sorted((enc(v) for v in x), key=lambda v: json.dumps(v, sort_keys=True))
     if isinstance(x, dict):
-        return {str(k): enc(v) for k, v in x.items()}
+        if all(isinstance(k, (str, int, float, bool)) for k in x):
+            return {str(k): enc(v) for k, v in x.items()}
+        return {"$map": [[enc(k), enc(v)] for k, v in x.items()]}
     if isinstance(x, (bytes, bytearray)):
         return {"$bytes": base64.b64encode(bytes(x)).decode()}
     raise TypeError(type(x).__name__)
@@ -77,6 +157,16 @@ def dec(x):
                 return Decimal(v)
             if k == "$bytes":
                 return base64.b64decode(v)
+            if k == "$time":
+                return iso(v)
+            if k == "$date":
+                return date.fromisoformat(v)
+            if k == "$map":
+                return {untuple(dec(a)): dec(b) for a, b in v}
+            if k == "$tensor":
+                return tensor_in(v)
+            if k == "$table":
+                return table_in(v)
         return {k: dec(v) for k, v in x.items()}
     return x
 
@@ -99,8 +189,8 @@ def invoke(fn, args):
         Clock.ns += time.perf_counter_ns() - start
     try:
         return {"ok": enc(out)}
-    except Exception as e:  # e.g. an unknown type, or an int too long for str()
-        return {"err": f"chief:unencodable:{type(e).__name__}"}
+    except Exception as e:  # enc names the type it cannot carry; anything else (an int too long for str()) by class
+        return {"err": f"chief:unencodable:{e if isinstance(e, TypeError) else type(e).__name__}"}
 
 
 def call(mod, req):
@@ -183,6 +273,7 @@ def main():
     for line in sys.stdin:
         if line.strip():
             real_stdout.write(json.dumps(call(mod, json.loads(line))) + "\n")
+            real_stdout.flush()
     real_stdout.write(json.dumps({"$elapsed_ns": Clock.ns}) + "\n")
 
 
