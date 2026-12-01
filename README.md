@@ -35,7 +35,7 @@ Coding agents now port code between languages in minutes. A port that compiles c
 
 ## Who it's for
 
-Startups and small teams: one product, two or three languages, up to a few hundred thousand lines. Chief stays on for the life of the repo, and every commit that touches a source file passes through it.
+Startups and small teams: one product, two or three languages. Chief stays on for the life of the repo, and every commit that touches a source file passes through it.
 
 Your code will hit edge cases chief can't port by itself. Chief catches them and your agent fixes them:
 
@@ -43,7 +43,17 @@ Your code will hit edge cases chief can't port by itself. Chief catches them and
 2. Your agent makes the fix and runs chief again, the same loop as a failing test.
 3. A person signs off only on code that stays in its original language.
 
-If a wrong port ever passes the gate, chief has a bug. Report it.
+If a wrong port passes the gate, chief has a bug, so report it. One gap is known: when every recorded case of a function fails, its success path never ran, and a port can break that path and still pass. `chief record` and `chief gate` print a `warn:` line for it, and 0.5 turns the gate red on it.
+
+## Status
+
+Chief is at 0.4, and it's early. Here is what it has been tested on:
+
+- **In CI on every push:** the quickstart, and `examples/polyglot`, six teams landing in one Rust crate. An end-to-end test changes one source per unit kind and expects the gate to fail on that unit and on everything that depends on it.
+- **The benchmark below:** nine single-file ports, with and without the plugin.
+- **Two whole-repo migrations** of a 3.7k-line open-source Flask app, one into Rust and one into Go. Each landed 14 or 15 units. The gate stayed red on the rest, and each failure named its reason.
+
+Nobody has run the per-commit loop over a real repo's history yet, and chief hasn't met a repo bigger than a few thousand lines. A replay of real commits is next. If you try chief on your own repo, [open an issue](https://github.com/getmykhan/translator-in-chief/issues) with what broke.
 
 ## How it works
 
