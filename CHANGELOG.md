@@ -4,7 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.1] - 2026-12-01
+
+Upgrading from 0.4.0: nothing to change. `chief record` and `chief gate` may print new `warn:` lines for functions whose recorded cases all fail; the gate still passes on them, and 0.5 will not.
 
 ### Added
 - `chief record` and `chief gate` warn when every recorded case of a function or command fails: its success path never ran, so a port that breaks it would still pass. The gate still passes on it for now. On a real Flask app this flagged whole modules whose every call raised because their storage was never set up while recording.
@@ -75,5 +77,6 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.4.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.1
 [0.4.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.0
 [0.3.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.3.0
