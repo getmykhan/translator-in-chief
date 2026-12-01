@@ -420,7 +420,10 @@ CLOUD = ("boto3", "botocore", "aioboto3", "google.cloud", "azure", "redis", "pym
          "pika", "elasticsearch", "aws-sdk", "@aws-sdk", "@google-cloud", "@azure", "ioredis", "mongodb", "kafkajs",
          "amqplib", "@elastic/elasticsearch", "github.com/aws/aws-sdk-go", "cloud.google.com/go",
          "github.com/Azure/azure-sdk-for-go", "github.com/redis/go-redis", "go.mongodb.org/mongo-driver")
-CLOCK = ("datetime.now(", "datetime.utcnow(", "time.time(", "Date.now(")
+# A clock read is an input like randomness: the time goes in as an argument. A frozen-clock world can't reach every
+# target (libfaketime misses Go and static binaries, and macOS strips it), while an argument works in any language.
+CLOCK = ("datetime.now(", "datetime.utcnow(", "datetime.today(", "date.today(", "time.time(", "time.time_ns(",
+         "Date.now(", "new Date()", "time.Now(")
 RANDOM = (("Math.random(", "Math.random"), ("crypto.randomUUID(", "crypto.randomUUID"))
 OPEN_WRITE = re.compile(r"""\bopen\([^)]*["'][rbt+]*[wax][rbt+]*["']""")
 ECOSYSTEM = {"python": "python", "typescript": "npm", "javascript": "npm", "go": "go"}
@@ -488,7 +491,7 @@ def detect(root: Path, cfg: dict, unit: dict) -> dict:
             cloud |= sdks
             world.setdefault("env", {})["TODO_CLOUD_ENDPOINT"] = "TODO"
         if any(c in text for c in CLOCK):
-            world["clock"] = "TODO"
+            warnings.add("clock")
         if OPEN_WRITE.search(text):
             world["files"] = {"env": "TODO", "seed": "TODO"}
         warnings.update(w for w in ("random", "uuid") if w in names)

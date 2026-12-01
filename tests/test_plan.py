@@ -148,10 +148,22 @@ class DetectTest(unittest.TestCase):
         u = self.one("import fastapi\n")
         self.assertIn("packages: 1 mapped, 0 unmapped\n", plan.summary({"units": [u]}) + "\n")
 
-    def test_warnings_clock_and_files(self):
+    def test_clock_is_an_argument_not_a_world(self):
         u = self.one("import random\nimport time\nopen('x', 'w')\ntime.time()\n")
-        self.assertEqual(u["warnings"], ["nondeterministic: random; pass it in as an argument"])
-        self.assertEqual((u["world"]["clock"], sorted(u["world"])), ("TODO", ["clock", "files"]))
+        self.assertEqual(u["warnings"], ["nondeterministic: clock; pass it in as an argument",
+                                         "nondeterministic: random; pass it in as an argument"])
+        self.assertEqual(sorted(u["world"]), ["files"])
+
+    def test_clock_only_unit_is_ready(self):
+        u = self.one("import datetime\nprint(datetime.datetime.now())\n")
+        self.assertEqual((u["status"], u["world"]), ("ready", {}))
+
+    def test_clock_reads_in_every_source_language(self):
+        for name, src in (("a.go", 'package a\nimport "time"\nfunc F() int64 { return time.Now().Unix() }\n'),
+                          ("a.ts", "export const f = () => new Date().getTime();\n"),
+                          ("a.py", "import datetime\nd = datetime.date.today()\n")):
+            with self.subTest(name):
+                self.assertIn("nondeterministic: clock; pass it in as an argument", self.one(src, name)["warnings"])
 
     def test_browser_vendored_glue_and_test_dirs_are_exempt_by_chief(self):
         _, _, p = self.plan({"app/static/js/vue@2.js": "export const v = 1;\n",

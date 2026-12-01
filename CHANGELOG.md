@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- `chief plan` treats a clock read like randomness: it warns `nondeterministic: clock; pass it in as an argument` and no longer adds a `clock` world. libfaketime reaches only programs that read the time through the C library on Linux, so a Go or statically linked target kept the real time and never matched. A `clock` world you already wrote keeps working.
+
+### Fixed
+- `chief plan` finds clock reads in Go (`time.Now()`), JavaScript and TypeScript (`new Date()`) and Python (`date.today()`, `datetime.today()`, `time.time_ns()`).
+
 ## [0.4.0] - 2026-11-30
 
 Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until a person signs it, so run `chief exempt PATH --approve` for each one. Then run `chief gate`: it now runs the canonical language's tests and refuses answers a driver could not record, and `chief status` names what to fix.
