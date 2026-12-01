@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="512" height="512" role="img" aria-label="Translator in Chief">
+<rect width="48" height="48" rx="10" fill="#14112b"/>
+<path d="M10 14A21.2 21.2 0 0 1 28 24" fill="none" stroke="#f7b32b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M10 24H28" fill="none" stroke="#4cc9f0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M10 34A21.2 21.2 0 0 0 28 24" fill="none" stroke="#f15bb5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M28 24H38" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="28" cy="24" r="3.4" fill="#ffffff"/>
+</svg>
