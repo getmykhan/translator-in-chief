@@ -29,7 +29,7 @@ from .core import (
     unit_dir,
 )
 from .drivers import api_from_list, list_api
-from .gate import pending
+from .gate import PERSON, pending
 
 TS_EXTS = [".ts", ".mts", ".tsx", ".js", ".mjs"]
 TS_IMPORT = re.compile(
@@ -553,6 +553,49 @@ def _waived(cfg: dict, u: dict) -> str | None:
     return reasons[0] if reasons and all(reasons) else None
 
 
+SETTLED = ("done", "exempt", "needs-approval")  # a dependent can go ahead: the port exists, or none is needed
+
+
+def waits_on_person(root: Path, name: str, problems: list) -> list:
+    """A migrated unit's problems when only a person can clear every one of them (an unapproved skip), else []."""
+    mine = [p for p in problems if p.startswith(name + ":")]
+    migrated = (unit_dir(root, name) / "unit.json").is_file()
+    return mine if migrated and mine and all(PERSON in p for p in mine) else []
+
+
+def live_status(root: Path, cfg: dict, plan: dict, problems: list | None = None) -> dict:
+    """Each unit's status now: what `chief plan` wrote, corrected by the gate's view of done, exempt and waiting.
+    Done is computed here, never read from plan.json: an old plan may still carry a stale `done`.
+    next, why, the map and progress all read this, so they agree."""
+    if problems is None:  # the same list progress() uses, so every view agrees
+        problems = pending(root, cfg, check_stamps=False)
+    units = {u["name"]: u for u in plan["units"]}
+    out: dict = {}
+
+    def status(n, visiting=()):
+        if n in out:
+            return out[n]
+        u = units[n]
+        if _waived(cfg, u):
+            out[n] = "exempt"
+        elif is_done(root, n, problems):
+            out[n] = "done"
+        elif waits_on_person(root, n, problems):
+            out[n] = "needs-approval"
+        elif u["status"] not in ("ready", "waits", "done"):
+            out[n] = u["status"]
+        elif n in visiting:  # a hand-edited cycle: leave the member waiting
+            return "waits"
+        else:
+            ok = all(d not in units or status(d, visiting + (n,)) in SETTLED for d in u["deps"])
+            out[n] = "ready" if ok else "waits"
+        return out[n]
+
+    for n in units:
+        status(n)
+    return out
+
+
 def _kept_for(kept: list, files: list) -> dict | None:
     """Take the kept record for a group out of `kept`: the one with the same files, else the one sharing the most."""
     fs = set(files)
@@ -675,13 +718,11 @@ def apply_plan(root: Path, cfg: dict, plan: dict) -> list:
 
 
 def next_unit(root: Path, cfg: dict, plan: dict) -> dict | None:
-    problems = pending(root, cfg)
-    done = {u["name"] for u in plan["units"] if is_done(root, u["name"], problems)}
-    ok = done | {u["name"] for u in plan["units"] if _waived(cfg, u)}
-    for u in plan["units"]:
-        if u["name"] not in ok and u["status"] != "blocked" and all(d in ok for d in u["deps"]):
-            return u
-    return None
+    """The first unit an agent can work on: open, every dependency settled. Blocked units and units waiting on a
+    person are skipped. Stamped on purpose: an unverified port stays next."""
+    live = live_status(root, cfg, plan, pending(root, cfg))
+    return next((u for u in plan["units"] if live[u["name"]] in ("ready", "needs-world")
+                 and all(live.get(d) in SETTLED for d in u["deps"])), None)
 
 
 def block_unit(root: Path, name: str, why: str | None) -> None:

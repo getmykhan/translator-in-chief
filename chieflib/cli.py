@@ -301,10 +301,15 @@ def cmd_next(root: Path, cfg: dict, args) -> int:
     if plan is None:
         raise ChiefError("no .chief/plan.json; run `chief plan` first")
     u = next_unit(root, cfg, plan)
+    live = live_status(root, cfg, plan)
     if u is not None:
-        u = {**u, "status": live_status(root, cfg, plan)[u["name"]]}
+        u = {**u, "status": live[u["name"]]}
     if u is None:
         print("queue empty")
+        waiting = [n for n, s in live.items() if s == "needs-approval"]
+        if waiting:
+            print(f"{len(waiting)} unit{'s wait' if len(waiting) > 1 else ' waits'} on a person: {', '.join(waiting)} "
+                  "(`chief why UNIT` names what to approve)")
     elif args.json:
         print(json.dumps(u, indent=2, ensure_ascii=False))
     else:

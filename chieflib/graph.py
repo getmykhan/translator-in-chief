@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .core import ChiefError, all_units, pattern_files, world_paths
 from .gate import pending
-from .plan import _waived, is_done, next_unit, progress
+from .plan import SETTLED, live_status, next_unit, progress, waits_on_person
 
 LOCKFILES = {
     "python": ("requirements*.txt", "poetry.lock", "uv.lock", "Pipfile.lock"),
@@ -71,49 +71,21 @@ def impact(root: Path, cfg: dict, plan: dict, files: list) -> list:
     return sorted(rows, key=lambda r: (len(r["path"]), r["unit"]))
 
 
-def live_status(root: Path, cfg: dict, plan: dict, problems: list | None = None) -> dict:
-    """Each unit's status now: what `chief plan` wrote, corrected by the gate's view of done, exempt and waiting.
-    Done is computed here, never read from plan.json: an old plan may still carry a stale `done`."""
-    if problems is None:  # the same list progress() uses, so every view agrees
-        problems = pending(root, cfg, check_stamps=False)
-    units = {u["name"]: u for u in plan["units"]}
-    out: dict = {}
-
-    def status(n, visiting=()):
-        if n in out:
-            return out[n]
-        u = units[n]
-        if _waived(cfg, u):
-            out[n] = "exempt"
-        elif is_done(root, n, problems):
-            out[n] = "done"
-        elif u["status"] not in ("ready", "waits", "done"):
-            out[n] = u["status"]
-        elif n in visiting:  # a hand-edited cycle: leave the member waiting
-            return "waits"
-        else:
-            ok = all(d not in units or status(d, visiting + (n,)) in ("done", "exempt") for d in u["deps"])
-            out[n] = "ready" if ok else "waits"
-        return out[n]
-
-    for n in units:
-        status(n)
-    return out
-
-
 def why(root: Path, cfg: dict, plan: dict, name: str) -> list:
     units = {u["name"]: u for u in plan["units"]}
     if name not in units:
         raise ChiefError(f"no unit named {name!r} in .chief/plan.json")
-    status = live_status(root, cfg, plan).__getitem__
+    problems = pending(root, cfg, check_stamps=False)
+    status = live_status(root, cfg, plan, problems).__getitem__
 
     def open_(n):
-        return status(n) not in ("done", "exempt")
+        return status(n) not in SETTLED
 
     u = units[name]
     lines = [f"{name}: {status(name)}"]
     if u.get("why"):
         lines.append(f"why: {u['why']}")
+    lines += waits_on_person(root, name, problems)  # each names the command a person runs
     if not open_(name):
         return lines
     # the nearest open dependency whose own dependencies are all settled: the one actually holding it up

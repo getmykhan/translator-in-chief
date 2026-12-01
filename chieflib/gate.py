@@ -53,6 +53,7 @@ def upstream(root: Path, files: set) -> dict:
 
 
 BLIND = ("chief:unencodable", "chief:missing", "chief:protocol")  # the driver never saw the code's answer
+PERSON = "not approved by a person"  # marks a problem only a person can clear; live_status reads it as needs-approval
 
 
 def blind(case: dict) -> list:
@@ -70,11 +71,17 @@ def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
     units = all_units(root)
     problems = []
     covered = set()
+    plan = None if cfg.get("strict") else load_plan(root)
+    blocked = {u["name"]: u.get("why") or "no reason given" for u in plan["units"] if u["status"] == "blocked"} if plan else {}
     for name, u in units.items():
         header, cases = load_cases(root, name)
         src_label, dst_label = ", ".join(patterns(u, "source", assets=False)), ", ".join(patterns(u, "target"))
         for pat in patterns(u, "source"):  # a glob that matches nothing must not hide the ones that do
             covered.update(f.relative_to(root).as_posix() for f in pattern_files(root, pat))
+        if name in blocked:  # parked on purpose: its TODOs and missing target are expected, the reason is the news
+            problems.append(f"{name}: blocked: {blocked[name]}; to finish it run `chief block {name} --clear`, "
+                            "or propose an exemption for its files with `chief exempt FILE --why` for a person to approve")
+            continue
         todo = todo_markers(u)
         try:
             source_hash = side_hash(root, u, "source")
@@ -112,11 +119,10 @@ def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
                             f"make {fn} return plain data or drop those inputs, then run `chief record {name}`")
         for fn, entry in (u.get("skip") or {}).items():
             if not is_approved(entry):
-                problems.append(f"{name}: skipping {fn} is not approved by a person ({exempt_why(entry)}); "
+                problems.append(f"{name}: skipping {fn} is {PERSON} ({exempt_why(entry)}); "
                                 f"the developer approves it with `chief exempt {name}::{fn} --approve`")
     sources = covered
     canonical = cfg["canonical"]
-    plan = None if cfg.get("strict") else load_plan(root)
     # waived: planned-not-migrated files and files of plan-exempt units; nothing else
     exempt = {f for u in plan["units"] if u["status"] == "exempt" for f in u["files"]} if plan else set()
     in_plan = set(planned(root, cfg)) | exempt
@@ -135,7 +141,7 @@ def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
     # An exemption waives the gate, so a person signs it; an agent only proposes one (`chief exempt FILE --why`).
     for pat, entry in cfg.get("exempt", {}).items():
         if not is_approved(entry):
-            problems.append(f"{pat}: exemption not approved by a person ({exempt_why(entry)}); "
+            problems.append(f"{pat}: exemption {PERSON} ({exempt_why(entry)}); "
                             f"the developer approves it with `chief exempt {pat} --approve`")
     for u in plan["units"] if plan else []:
         if u["status"] == "exempt" and u.get("why") not in CHIEF_RULES \

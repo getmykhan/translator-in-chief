@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 - `chief plan` finds clock reads in Go (`time.Now()`), JavaScript and TypeScript (`new Date()`) and Python (`date.today()`, `datetime.today()`, `time.time_ns()`).
+- `chief next` no longer hands out a ported unit whose only open items are skips a person must approve. `chief why` and the map show it as `needs-approval` with the command to run, units that depend on it go ahead, and an empty queue names the units waiting on a person.
+- `chief gate` and `chief status` report a blocked unit as `blocked: <reason>` instead of its TODO markers and missing target. The gate stays red on it.
 
 ## [0.4.0] - 2026-11-30
 
