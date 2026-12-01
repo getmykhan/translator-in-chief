@@ -98,7 +98,7 @@ class EntryPointTest(unittest.TestCase):
         r = subprocess.run([sys.executable, str(ROOT / "bin" / "chief"), "--version"],
                            cwd=tempfile.gettempdir(), capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue(r.stdout.startswith("chief 0.4.0"), r.stdout)
+        self.assertTrue(r.stdout.startswith("chief 0.4.1"), r.stdout)
 
 
 class GenTest(unittest.TestCase):
