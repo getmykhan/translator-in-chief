@@ -143,5 +143,11 @@ def name_of(call: dict) -> str:
     return "command"
 
 
+def failed(expect: dict) -> bool:
+    """The command did not run, or exited non-zero."""
+    ok = expect.get("ok")
+    return "err" in expect or not isinstance(ok, dict) or ok.get("exit") != 0
+
+
 def coverage(root: Path, cfg: dict, unit: dict, cases: list) -> list[str]:
     return []

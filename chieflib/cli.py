@@ -31,7 +31,7 @@ from chieflib.core import (
     write_jsonl,
 )
 from chieflib.drivers import api_from_list, list_api
-from chieflib.gate import pending, upstream, verify_stamp
+from chieflib.gate import never_succeed, pending, upstream, verify_stamp
 from chieflib.graph import impact, live_status, lock_ecosystem, render_map, under, why
 from chieflib.hooks import cmd_hook
 from chieflib.kinds import get_kind
@@ -147,8 +147,10 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
         s["err"] += "err" in r
         s["outs"].add(json.dumps(r, sort_keys=True))
     print(f"chief: recorded {len(calls)} cases from {src}")
+    failing = set(never_succeed(kind, cases))
     for fn, s in sorted(stats.items()):
-        flag = "  <- every case has the same answer; these cases cannot catch a wrong translation" if len(s["outs"]) < 2 else ""
+        flag = ("  <- every case fails, so the success path never ran; add an input that succeeds" if fn in failing else
+                "  <- every case has the same answer; these cases cannot catch a wrong translation" if len(s["outs"]) < 2 else "")
         print(f"  {fn}: {s['n']} cases, {s['err']} errors, {len(s['outs'])} distinct answers{flag}")
     internal = [r["err"] for r in results if str(r.get("err", "")).startswith("chief:")]
     if internal:
@@ -233,6 +235,10 @@ def cmd_gate(root: Path, cfg: dict, args) -> int:
                 fails.append(report_mismatches(bad, len(cases), f"{name}: {dst}", 5, kind.describe, kind.name_of, cmp))
             else:
                 print(f"  pass: {name} ({len(cases)} cases" + (f"; skips {', '.join(skip)})" if skip else ")"))
+                thin = never_succeed(kind, cases)
+                if thin:  # a warning for now: failing on it could turn a green gate red
+                    print(f"  warn: {name}: every recorded case of {', '.join(thin)} fails, so the success path never "
+                          f"ran and a port that breaks it still passes; add an input that succeeds, then `chief record {name}`")
         except ChiefError as e:
             fails.append(f"{name}: {e}")
     lang = cfg["languages"][cfg["canonical"]]
@@ -301,10 +307,15 @@ def cmd_next(root: Path, cfg: dict, args) -> int:
     if plan is None:
         raise ChiefError("no .chief/plan.json; run `chief plan` first")
     u = next_unit(root, cfg, plan)
+    live = live_status(root, cfg, plan)
     if u is not None:
-        u = {**u, "status": live_status(root, cfg, plan)[u["name"]]}
+        u = {**u, "status": live[u["name"]]}
     if u is None:
         print("queue empty")
+        waiting = [n for n, s in live.items() if s == "needs-approval"]
+        if waiting:
+            print(f"{len(waiting)} unit{'s wait' if len(waiting) > 1 else ' waits'} on a person: {', '.join(waiting)} "
+                  "(`chief why UNIT` names what to approve)")
     elif args.json:
         print(json.dumps(u, indent=2, ensure_ascii=False))
     else:

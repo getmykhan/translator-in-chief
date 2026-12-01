@@ -73,6 +73,11 @@ def name_of(call: dict) -> str:
     return call.get("fn") or call.get("new")
 
 
+def failed(expect: dict) -> bool:
+    """The call raised (a class scenario: its constructor raised)."""
+    return "err" in expect
+
+
 def coverage(root: Path, cfg: dict, unit: dict, cases: list) -> list[str]:
     multi = any(isinstance(s, dict) and s.get("file") for s in unit.get("api", {}).values())
     sources = unit_files(root, unit, "source", assets=False) if multi else [entry(root, unit, "source")]
