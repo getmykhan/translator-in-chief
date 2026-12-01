@@ -29,7 +29,12 @@ LANGUAGES = {
         "test": "cargo test --quiet",
         "driver": "cargo run --quiet --release --example chief_driver -- {unit}",
     },
-    "go": {"ext": [".go"], "build": "go build ./...", "test": "go test ./...", "driver": "go run ./cmd/chief_driver {unit}"},
+    "go": {
+        "ext": [".go"],
+        "build": "go build -buildvcs=false ./...",  # the VCS stamp needs a readable .git; a CI checkout may not have one
+        "test": "go test ./...",
+        "driver": "go run ./cmd/chief_driver {unit}",
+    },
 }
 
 

@@ -81,6 +81,18 @@ class LoadConfigTest(unittest.TestCase):
         self.assertEqual(json.dumps(chief.LANGUAGES, sort_keys=True), before)
 
 
+@unittest.skipUnless(shutil.which("go"), "go not installed")
+class GoBuildTest(unittest.TestCase):
+    def test_go_builds_when_git_cannot_read_the_repo(self):
+        # a CI checkout owned by another user, or a .git the container cannot read: chief never needs the VCS stamp
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(chief.drivers, "_built", set()):
+            root = Path(tmp)
+            (root / ".git").mkdir()
+            (root / "go.mod").write_text("module m\n\ngo 1.21\n")
+            (root / "main.go").write_text("package main\n\nfunc main() {}\n")
+            chief.build(root, {}, {**chief.LANGUAGES["go"], "name": "go"})
+
+
 class EntryPointTest(unittest.TestCase):
     def test_entry_point_runs_from_any_cwd(self):
         r = subprocess.run([sys.executable, str(ROOT / "bin" / "chief"), "--version"],

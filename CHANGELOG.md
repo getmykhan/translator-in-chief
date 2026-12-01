@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows
 - `chief status` goes red when a file a unit depends on through the plan changes, not only the unit's own source.
 - The gate refuses recorded `chief:unencodable`, `chief:missing` and `chief:protocol` answers. Two drivers that both failed to encode a value used to match, so the case passed without seeing anything.
 - The Python driver imports a module inside a package by its dotted name, so the package's own imports work without setting PYTHONPATH.
+- Go builds skip VCS stamping. A CI checkout owned by another user used to fail `go build` before chief ran a single case.
 
 ## [0.4.0] - 2026-11-29
 
