@@ -8,8 +8,6 @@ and calls the agent's Rust through a harness the agent never saw (oracle/prelude
 from __future__ import annotations
 
 import argparse
-import importlib.machinery
-import importlib.util
 import json
 import os
 import shutil
@@ -23,10 +21,9 @@ MARK = "@@ORACLE "
 
 
 def load_chief(root: Path):
-    loader = importlib.machinery.SourceFileLoader("chief", str(root / "bin" / "chief"))
-    mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("chief", loader))
-    loader.exec_module(mod)
-    return mod
+    sys.path.insert(0, str(root))
+    import chieflib
+    return chieflib
 
 
 def run(cmd, cwd, stdin=None, timeout=900, env=None):

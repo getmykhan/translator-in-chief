@@ -1,0 +1,152 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from chieflib.core import (
+    CHIEF_RULES,
+    ChiefError,
+    all_units,
+    exempt_reason,
+    exempt_why,
+    is_approved,
+    lang_of,
+    load_cases,
+    load_plan,
+    pattern_files,
+    patterns,
+    repo_files,
+    sha256,
+    side_hash,
+    todo_markers,
+    unit_dir,
+)
+
+
+def planned(root: Path, cfg: dict) -> list:
+    """Files the plan covers whose unit has no unit.json yet: planned, not yet migrated."""
+    plan = load_plan(root)
+    if not plan:
+        return []
+    return sorted(f for u in plan["units"] if u["status"] != "exempt" and not (unit_dir(root, u["name"]) / "unit.json").is_file()
+                  for f in u["files"])
+
+
+def upstream(root: Path, files: set) -> dict:
+    """sha256 of every file in the plan units that the units holding `files` depend on, transitively."""
+    try:
+        plan = load_plan(root)
+    except ChiefError:  # a corrupt plan is reported elsewhere; recording still works
+        plan = None
+    if not plan:
+        return {}
+    units = {u["name"]: u for u in plan["units"]}
+    todo = [d for u in plan["units"] if files & set(u.get("files", [])) for d in u.get("deps", [])]
+    seen: set = set()
+    while todo:
+        n = todo.pop()
+        if n not in seen and n in units:
+            seen.add(n)
+            todo += units[n].get("deps", [])
+    deps = sorted({f for n in seen for f in units[n].get("files", [])} - files)
+    return {f: sha256(root / f) for f in deps if (root / f).is_file()}
+
+
+BLIND = ("chief:unencodable", "chief:missing", "chief:protocol")  # the driver never saw the code's answer
+
+
+def blind(case: dict) -> list:
+    """(name, err) for each answer in a recorded case that is a driver limit, not the code's behavior."""
+    call, e = case.get("call"), case.get("expect")
+    if not isinstance(call, dict) or not isinstance(e, dict):
+        return []
+    answers = [e] + (e["ok"] if "new" in call and isinstance(e.get("ok"), list) else [])
+    name = call.get("fn") or call.get("new")
+    return [(name, a["err"]) for a in answers if isinstance(a, dict) and str(a.get("err", "")).startswith(BLIND)]
+
+
+def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
+    """Everything that blocks a merge without running any code."""
+    units = all_units(root)
+    problems = []
+    covered = set()
+    for name, u in units.items():
+        header, cases = load_cases(root, name)
+        src_label, dst_label = ", ".join(patterns(u, "source", assets=False)), ", ".join(patterns(u, "target"))
+        for pat in patterns(u, "source"):  # a glob that matches nothing must not hide the ones that do
+            covered.update(f.relative_to(root).as_posix() for f in pattern_files(root, pat))
+        todo = todo_markers(u)
+        try:
+            source_hash = side_hash(root, u, "source")
+        except ChiefError:
+            source_hash = None
+        if todo:  # checked first: an unfilled world names "TODO" as its seed path, which reads as a missing source
+            problems.append(f"{name}: unit.json still has TODO markers at {', '.join(todo[:3])}; fill them in "
+                            f"(chief-translate references/kinds.md and world.md), then run `chief record {name}`")
+        elif source_hash is None:
+            problems.append(f"{name}: source {src_label} is missing")
+        elif not cases:
+            problems.append(f"{name}: no recorded cases; run `chief record {name}`")
+        elif header.get("source_sha256") != source_hash:
+            problems.append(f"{name}: {src_label} changed since its cases were recorded; run `chief record {name}`")
+        else:
+            moved = [f for f, h in (header.get("upstream") or {}).items()
+                     if not (root / f).is_file() or sha256(root / f) != h]
+            if moved:
+                problems.append(f"{name}: {', '.join(moved[:3])} changed since its cases were recorded "
+                                f"({src_label} depends on it); run `chief record {name}`")
+        try:
+            target_hash = side_hash(root, u, "target")
+        except ChiefError:
+            problems.append(f"{name}: target {dst_label} does not exist yet")
+        else:
+            if check_stamps and cases:
+                stamp = unit_dir(root, name) / "verified.json"
+                ok = stamp.is_file() and json.loads(stamp.read_text()) == verify_stamp(root, u, target_hash)
+                if not ok:
+                    problems.append(f"{name}: {dst_label} or its cases changed since the last pass; run `chief verify {name}`")
+        hits = [h for c in cases for h in blind(c)]
+        if hits:  # a port that fails the same way would match, so these cases prove nothing
+            fn, err = hits[0]
+            problems.append(f"{name}: {len(hits)} recorded answers are driver limits, e.g. {fn} -> {err}; "
+                            f"make {fn} return plain data or drop those inputs, then run `chief record {name}`")
+        for fn, entry in (u.get("skip") or {}).items():
+            if not is_approved(entry):
+                problems.append(f"{name}: skipping {fn} is not approved by a person ({exempt_why(entry)}); "
+                                f"the developer approves it with `chief exempt {name}::{fn} --approve`")
+    sources = covered
+    canonical = cfg["canonical"]
+    plan = None if cfg.get("strict") else load_plan(root)
+    # waived: planned-not-migrated files and files of plan-exempt units; nothing else
+    exempt = {f for u in plan["units"] if u["status"] == "exempt" for f in u["files"]} if plan else set()
+    in_plan = set(planned(root, cfg)) | exempt
+    for rel in repo_files(root, cfg.get("sources", [])):
+        lang = lang_of(cfg, rel)
+        if lang and lang["name"] != canonical and rel not in sources and not exempt_reason(cfg, rel):
+            if plan and rel in in_plan:
+                continue  # planned, not yet migrated: see planned()
+            owner = next((u["name"] for u in plan["units"] if rel in u["files"]), None) if plan else None
+            if owner:
+                problems.append(f"{rel}: not in unit {owner}'s sources; add it to .chief/units/{owner}/unit.json or exempt it")
+            elif plan:
+                problems.append(f"{rel}: not in .chief/plan.json; run `chief plan` or exempt it")
+            else:
+                problems.append(f"{rel}: {lang['name']} code with no translation unit; translate it in or exempt it")
+    # An exemption waives the gate, so a person signs it; an agent only proposes one (`chief exempt FILE --why`).
+    for pat, entry in cfg.get("exempt", {}).items():
+        if not is_approved(entry):
+            problems.append(f"{pat}: exemption not approved by a person ({exempt_why(entry)}); "
+                            f"the developer approves it with `chief exempt {pat} --approve`")
+    for u in plan["units"] if plan else []:
+        if u["status"] == "exempt" and u.get("why") not in CHIEF_RULES \
+                and not all(exempt_reason(cfg, f) for f in u["files"]):
+            problems.append(f"{u['name']}: exempt in .chief/plan.json without a person's approval; propose it with "
+                            "`chief exempt FILE --why TEXT` and ask the developer")
+    return problems
+
+
+def verify_stamp(root: Path, unit: dict, target_hash: str | None = None) -> dict:
+    return {
+        "target_sha256": target_hash or side_hash(root, unit, "target"),
+        "cases_sha256": sha256(unit_dir(root, unit["name"]) / "cases.jsonl"),
+    }

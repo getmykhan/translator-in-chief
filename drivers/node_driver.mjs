@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// chief driver for JavaScript and TypeScript modules (wire protocol v1, see docs/protocol.md).
+// chief driver for JavaScript and TypeScript modules (wire protocol v2, see skills/chief-translate/references/protocol.md).
 //
 // Usage: node node_driver.mjs MODULE.ts < calls.jsonl > results.jsonl
 // TypeScript runs through Node's built-in type stripping (Node 22.18+ / 23.6+).
@@ -13,6 +13,27 @@ const out = (obj) => process.stdout.write(JSON.stringify(obj) + '\n');
 // Prints from the code under test must not corrupt the protocol.
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = (...a) => console.error(...a);
 
+const TYPED = {
+  f32: Float32Array, f64: Float64Array, i8: Int8Array, i16: Int16Array, i32: Int32Array, i64: BigInt64Array,
+  u8: Uint8Array, u16: Uint16Array, u32: Uint32Array, u64: BigUint64Array,
+};
+const DTYPE = new Map(Object.entries(TYPED).map(([name, C]) => [C, name]));
+DTYPE.set(Uint8ClampedArray, 'u8');
+
+function tensorIn({ dtype, shape, data }) {
+  const b = Buffer.from(data, 'base64');
+  const raw = b.buffer.slice(b.byteOffset, b.byteOffset + b.length); // copy: typed arrays need alignment
+  const flat = dtype === 'bool' ? Array.from(new Uint8Array(raw), Boolean) : new TYPED[dtype](raw);
+  if (shape.length === 1) return flat;
+  let nested = Array.from(flat);
+  for (const n of shape.slice(1).reverse()) {
+    const next = [];
+    for (let i = 0; i < nested.length; i += n) next.push(nested.slice(i, i + n));
+    nested = next;
+  }
+  return nested;
+}
+
 function dec(v) {
   if (Array.isArray(v)) return v.map(dec);
   if (v === null || typeof v !== 'object') return v;
@@ -22,6 +43,11 @@ function dec(v) {
     if ('$float' in v) return { nan: NaN, inf: Infinity, '-inf': -Infinity }[v.$float];
     if ('$dec' in v) return v.$dec;
     if ('$bytes' in v) return Uint8Array.from(Buffer.from(v.$bytes, 'base64'));
+    if ('$time' in v) return new Date(/(?:[Zz]|[+-]\d\d(?::?\d\d)?)$/.test(v.$time) ? v.$time : v.$time + 'Z'); // naive means UTC
+    if ('$date' in v) return v.$date;
+    if ('$map' in v) return new Map(v.$map.map(([k, x]) => [dec(k), dec(x)]));
+    if ('$tensor' in v) return tensorIn(v.$tensor);
+    if ('$table' in v) return v.$table.rows.map((r) => Object.fromEntries(v.$table.columns.map((c, i) => [c, dec(r[i])])));
   }
   return Object.fromEntries(keys.map((k) => [k, dec(v[k])]));
 }
@@ -42,7 +68,15 @@ function enc(x) {
       if (Array.isArray(x)) return x.map(enc);
       if (x instanceof Uint8Array) return { $bytes: Buffer.from(x).toString('base64') };
       if (x instanceof Set) return [...x].map(enc);
-      if (x instanceof Map) return Object.fromEntries([...x].map(([k, v]) => [String(k), enc(v)]));
+      if (x instanceof Date) return { $time: x.toISOString() };
+      if (ArrayBuffer.isView(x) && DTYPE.has(x.constructor)) {
+        const data = Buffer.from(x.buffer, x.byteOffset, x.byteLength).toString('base64');
+        return { $tensor: { dtype: DTYPE.get(x.constructor), shape: [x.length], data } };
+      }
+      if (x instanceof Map) {
+        if ([...x.keys()].some((k) => typeof k !== 'string')) return { $map: [...x].map(([k, v]) => [enc(k), enc(v)]) };
+        return Object.fromEntries([...x].map(([k, v]) => [k, enc(v)]));
+      }
       return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enc(v)]));
     default:
       throw new TypeError(typeof x);

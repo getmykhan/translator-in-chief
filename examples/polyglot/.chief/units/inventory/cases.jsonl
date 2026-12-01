@@ -1,0 +1,384 @@
+{"$chief": {"elapsed_ns": 1617416, "source": "inventory/inventory.go", "source_sha256": "af923b929dce86db971865adb383675ebda6ca1322fd2598b93e8cf113376af7", "version": 1}}
+{"call": {"args": [{"A1": 5}, "A1"], "fn": "available"}, "expect": {"ok": 5}}
+{"call": {"args": [{}, "A1"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 5}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 5, "B2": 2}, "A1", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 2, "B2": 2}}}
+{"call": {"args": [{"A1": 5}, "A1", 5], "fn": "reserve"}, "expect": {"ok": {"A1": 0}}}
+{"call": {"args": [{"A1": 5}, "A1", 6], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 5}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 5}, "A1", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{}, "ZZ", 1], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 3}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 7, "B2": 5}, "B2"], "fn": "available"}, "expect": {"ok": 5}}
+{"call": {"args": [{"A1": 11, "B2": 18}, "A1"], "fn": "available"}, "expect": {"ok": 11}}
+{"call": {"args": [{"A1": 20, "B2": 5}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 12, "B2": 3}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 1, "B2": 0}, "B2"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 6, "B2": 16}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 6, "B2": 20}, "B2"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 17, "B2": 5}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 19, "B2": 20}, "A1"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 16, "B2": 16}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 0, "B2": 18}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 13, "B2": 4}, "B2"], "fn": "available"}, "expect": {"ok": 4}}
+{"call": {"args": [{"A1": 19, "B2": 14}, "A1"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 0, "B2": 19}, "A1"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 11, "B2": 14}, "B2"], "fn": "available"}, "expect": {"ok": 14}}
+{"call": {"args": [{"A1": 13, "B2": 0}, "A1"], "fn": "available"}, "expect": {"ok": 13}}
+{"call": {"args": [{"A1": 1, "B2": 8}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 6, "B2": 0}, "B2"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 15, "B2": 0}, "A1"], "fn": "available"}, "expect": {"ok": 15}}
+{"call": {"args": [{"A1": 9, "B2": 2}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 0, "B2": 8}, "B2"], "fn": "available"}, "expect": {"ok": 8}}
+{"call": {"args": [{"A1": 3, "B2": 1}, "B2"], "fn": "available"}, "expect": {"ok": 1}}
+{"call": {"args": [{"A1": 11, "B2": 0}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 16, "B2": 15}, "B2"], "fn": "available"}, "expect": {"ok": 15}}
+{"call": {"args": [{"A1": 16, "B2": 1}, "A1"], "fn": "available"}, "expect": {"ok": 16}}
+{"call": {"args": [{"A1": 19, "B2": 10}, "A1"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 17, "B2": 6}, "B2"], "fn": "available"}, "expect": {"ok": 6}}
+{"call": {"args": [{"A1": 20, "B2": 12}, "B2"], "fn": "available"}, "expect": {"ok": 12}}
+{"call": {"args": [{"A1": 19, "B2": 2}, "A1"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 12, "B2": 10}, "B2"], "fn": "available"}, "expect": {"ok": 10}}
+{"call": {"args": [{"A1": 14, "B2": 19}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 0, "B2": 18}, "A1"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 17, "B2": 14}, "A1"], "fn": "available"}, "expect": {"ok": 17}}
+{"call": {"args": [{"A1": 0, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 13, "B2": 9}, "A1"], "fn": "available"}, "expect": {"ok": 13}}
+{"call": {"args": [{"A1": 19, "B2": 0}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 0, "B2": 4}, "A1"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 11, "B2": 19}, "A1"], "fn": "available"}, "expect": {"ok": 11}}
+{"call": {"args": [{"A1": 1, "B2": 7}, "B2"], "fn": "available"}, "expect": {"ok": 7}}
+{"call": {"args": [{"A1": 0, "B2": 5}, "A1"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 19, "B2": 1}, "A1"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 1, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 20, "B2": 17}, "A1"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 17, "B2": 20}, "A1"], "fn": "available"}, "expect": {"ok": 17}}
+{"call": {"args": [{"A1": 0, "B2": 10}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 0, "B2": 0}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 10, "B2": 18}, "A1"], "fn": "available"}, "expect": {"ok": 10}}
+{"call": {"args": [{"A1": 0, "B2": 19}, "B2"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 1, "B2": 16}, "A1"], "fn": "available"}, "expect": {"ok": 1}}
+{"call": {"args": [{"A1": 1, "B2": 18}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 19, "B2": 19}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 19, "B2": 3}, "B2"], "fn": "available"}, "expect": {"ok": 3}}
+{"call": {"args": [{"A1": 20, "B2": 20}, "A1"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 19, "B2": 8}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 5, "B2": 14}, "A1"], "fn": "available"}, "expect": {"ok": 5}}
+{"call": {"args": [{"A1": 15, "B2": 17}, "A1"], "fn": "available"}, "expect": {"ok": 15}}
+{"call": {"args": [{"A1": 8, "B2": 20}, "B2"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 19, "B2": 20}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 6, "B2": 0}, "A1"], "fn": "available"}, "expect": {"ok": 6}}
+{"call": {"args": [{"A1": 12, "B2": 15}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 20, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 13, "B2": 15}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 20, "B2": 2}, "A1"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 0, "B2": 17}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 0, "B2": 5}, "B2"], "fn": "available"}, "expect": {"ok": 5}}
+{"call": {"args": [{"A1": 0, "B2": 9}, "B2"], "fn": "available"}, "expect": {"ok": 9}}
+{"call": {"args": [{"A1": 9, "B2": 19}, "B2"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 13, "B2": 11}, "A1"], "fn": "available"}, "expect": {"ok": 13}}
+{"call": {"args": [{"A1": 7, "B2": 17}, "A1"], "fn": "available"}, "expect": {"ok": 7}}
+{"call": {"args": [{"A1": 11, "B2": 17}, "B2"], "fn": "available"}, "expect": {"ok": 17}}
+{"call": {"args": [{"A1": 4, "B2": 13}, "B2"], "fn": "available"}, "expect": {"ok": 13}}
+{"call": {"args": [{"A1": 6, "B2": 6}, "A1"], "fn": "available"}, "expect": {"ok": 6}}
+{"call": {"args": [{"A1": 1, "B2": 20}, "A1"], "fn": "available"}, "expect": {"ok": 1}}
+{"call": {"args": [{"A1": 6, "B2": 16}, "A1"], "fn": "available"}, "expect": {"ok": 6}}
+{"call": {"args": [{"A1": 3, "B2": 2}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 0, "B2": 2}, "A1"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 20, "B2": 15}, "B2"], "fn": "available"}, "expect": {"ok": 15}}
+{"call": {"args": [{"A1": 12, "B2": 0}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 6, "B2": 19}, "B2"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 0, "B2": 20}, "A1"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 10, "B2": 20}, "A1"], "fn": "available"}, "expect": {"ok": 10}}
+{"call": {"args": [{"A1": 18, "B2": 3}, "A1"], "fn": "available"}, "expect": {"ok": 18}}
+{"call": {"args": [{"A1": 9, "B2": 11}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 4, "B2": 0}, "A1"], "fn": "available"}, "expect": {"ok": 4}}
+{"call": {"args": [{"A1": 0, "B2": 19}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 3, "B2": 18}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 19, "B2": 5}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 6, "B2": 11}, "A1"], "fn": "available"}, "expect": {"ok": 6}}
+{"call": {"args": [{"A1": 2, "B2": 8}, "A1"], "fn": "available"}, "expect": {"ok": 2}}
+{"call": {"args": [{"A1": 8, "B2": 4}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 12, "B2": 4}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 17, "B2": 1}, "B2"], "fn": "available"}, "expect": {"ok": 1}}
+{"call": {"args": [{"A1": 3, "B2": 18}, "A1"], "fn": "available"}, "expect": {"ok": 3}}
+{"call": {"args": [{"A1": 20, "B2": 10}, "A1"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 14, "B2": 15}, "B2"], "fn": "available"}, "expect": {"ok": 15}}
+{"call": {"args": [{"A1": 5, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 13, "B2": 9}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 15, "B2": 1}, "A1"], "fn": "available"}, "expect": {"ok": 15}}
+{"call": {"args": [{"A1": 7, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 8, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 0, "B2": 6}, "B2"], "fn": "available"}, "expect": {"ok": 6}}
+{"call": {"args": [{"A1": 9, "B2": 1}, "A1"], "fn": "available"}, "expect": {"ok": 9}}
+{"call": {"args": [{"A1": 19, "B2": 3}, "A1"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 18, "B2": 2}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 16, "B2": 7}, "A1"], "fn": "available"}, "expect": {"ok": 16}}
+{"call": {"args": [{"A1": 2, "B2": 9}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 1, "B2": 15}, "A1"], "fn": "available"}, "expect": {"ok": 1}}
+{"call": {"args": [{"A1": 12, "B2": 1}, "A1"], "fn": "available"}, "expect": {"ok": 12}}
+{"call": {"args": [{"A1": 5, "B2": 19}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 20, "B2": 19}, "A1"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 8, "B2": 7}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 20, "B2": 3}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 20, "B2": 10}, "B2"], "fn": "available"}, "expect": {"ok": 10}}
+{"call": {"args": [{"A1": 19, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 13, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 4, "B2": 8}, "A1"], "fn": "available"}, "expect": {"ok": 4}}
+{"call": {"args": [{"A1": 1, "B2": 0}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 15, "B2": 6}, "A1"], "fn": "available"}, "expect": {"ok": 15}}
+{"call": {"args": [{"A1": 16, "B2": 20}, "B2"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 2, "B2": 0}, "B2"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 12, "B2": 4}, "B2"], "fn": "available"}, "expect": {"ok": 4}}
+{"call": {"args": [{"A1": 2, "B2": 4}, "B2"], "fn": "available"}, "expect": {"ok": 4}}
+{"call": {"args": [{"A1": 17, "B2": 1}, "A1"], "fn": "available"}, "expect": {"ok": 17}}
+{"call": {"args": [{"A1": 8, "B2": 19}, "A1"], "fn": "available"}, "expect": {"ok": 8}}
+{"call": {"args": [{"A1": 9, "B2": 7}, "B2"], "fn": "available"}, "expect": {"ok": 7}}
+{"call": {"args": [{"A1": 20, "B2": 0}, "B2"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 3, "B2": 19}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 4, "B2": 20}, "B2"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 19, "B2": 20}, "B2"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 20, "B2": 16}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 12, "B2": 9}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 1, "B2": 19}, "B2"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 1, "B2": 9}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 2, "B2": 20}, "A1"], "fn": "available"}, "expect": {"ok": 2}}
+{"call": {"args": [{"A1": 1, "B2": 20}, "B2"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 11, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 1, "B2": 6}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 1, "B2": 9}, "B2"], "fn": "available"}, "expect": {"ok": 9}}
+{"call": {"args": [{"A1": 13, "B2": 1}, "B2"], "fn": "available"}, "expect": {"ok": 1}}
+{"call": {"args": [{"A1": 7, "B2": 19}, "A1"], "fn": "available"}, "expect": {"ok": 7}}
+{"call": {"args": [{"A1": 19, "B2": 15}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 9, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 11, "B2": 11}, "B2"], "fn": "available"}, "expect": {"ok": 11}}
+{"call": {"args": [{"A1": 20, "B2": 1}, "A1"], "fn": "available"}, "expect": {"ok": 20}}
+{"call": {"args": [{"A1": 19, "B2": 8}, "B2"], "fn": "available"}, "expect": {"ok": 8}}
+{"call": {"args": [{"A1": 15, "B2": 13}, "A1"], "fn": "available"}, "expect": {"ok": 15}}
+{"call": {"args": [{"A1": 14, "B2": 5}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 3, "B2": 8}, "A1"], "fn": "available"}, "expect": {"ok": 3}}
+{"call": {"args": [{"A1": 7, "B2": 15}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 13, "B2": 19}, "B2"], "fn": "available"}, "expect": {"ok": 19}}
+{"call": {"args": [{"A1": 12, "B2": 6}, "B2"], "fn": "available"}, "expect": {"ok": 6}}
+{"call": {"args": [{"A1": 6, "B2": 1}, "B2"], "fn": "available"}, "expect": {"ok": 1}}
+{"call": {"args": [{"A1": 3, "B2": 17}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 13, "B2": 20}, "A1"], "fn": "available"}, "expect": {"ok": 13}}
+{"call": {"args": [{"A1": 7, "B2": 14}, "B2"], "fn": "available"}, "expect": {"ok": 14}}
+{"call": {"args": [{"A1": 15, "B2": 0}, "B2"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 3, "B2": 5}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 9, "B2": 6}, "A1"], "fn": "available"}, "expect": {"ok": 9}}
+{"call": {"args": [{"A1": 2, "B2": 16}, "B2"], "fn": "available"}, "expect": {"ok": 16}}
+{"call": {"args": [{"A1": 5, "B2": 0}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 3, "B2": 10}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 17, "B2": 15}, "A1"], "fn": "available"}, "expect": {"ok": 17}}
+{"call": {"args": [{"A1": 4, "B2": 0}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 1, "B2": 17}, "B2"], "fn": "available"}, "expect": {"ok": 17}}
+{"call": {"args": [{"A1": 10, "B2": 0}, "B2"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 16, "B2": 1}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 14, "B2": 4}, "A1"], "fn": "available"}, "expect": {"ok": 14}}
+{"call": {"args": [{"A1": 1, "B2": 18}, "A1"], "fn": "available"}, "expect": {"ok": 1}}
+{"call": {"args": [{"A1": 10, "B2": 16}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 12, "B2": 0}, "B2"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 20, "B2": 15}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 13, "B2": 12}, "A1"], "fn": "available"}, "expect": {"ok": 13}}
+{"call": {"args": [{"A1": 6, "B2": 20}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
+{"call": {"args": [{"A1": 7, "B2": 0}, "A1"], "fn": "available"}, "expect": {"ok": 7}}
+{"call": {"args": [{"A1": 0, "B2": 6}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 15, "B2": 4}, "B2", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 15, "B2": 3}}}
+{"call": {"args": [{"A1": 10, "B2": 1}, "A1", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 0, "B2": 1}}}
+{"call": {"args": [{"A1": 20, "B2": 1}, "ZZ", 1], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 1, "B2": 6}, "B2", 4], "fn": "reserve"}, "expect": {"ok": {"A1": 1, "B2": 2}}}
+{"call": {"args": [{"A1": 16, "B2": 10}, "B2", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 16, "B2": 9}}}
+{"call": {"args": [{"A1": 1, "B2": 2}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 0, "B2": 2}}}
+{"call": {"args": [{"A1": 8, "B2": 11}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 10, "B2": 0}, "B2", 1], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 6}, "A1", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 17, "B2": 6}}}
+{"call": {"args": [{"A1": 8, "B2": 20}, "A1", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 5, "B2": 20}}}
+{"call": {"args": [{"A1": 16, "B2": 20}, "B2", 4], "fn": "reserve"}, "expect": {"ok": {"A1": 16, "B2": 16}}}
+{"call": {"args": [{"A1": 10, "B2": 1}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 17, "B2": 2}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 5}, "ZZ", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 12, "B2": 17}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 19}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 14, "B2": 0}, "B2", 6], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 4, "B2": 7}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 20, "B2": 20}, "A1", 9], "fn": "reserve"}, "expect": {"ok": {"A1": 11, "B2": 20}}}
+{"call": {"args": [{"A1": 12, "B2": 6}, "B2", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 14, "B2": 5}, "A1", 4], "fn": "reserve"}, "expect": {"ok": {"A1": 10, "B2": 5}}}
+{"call": {"args": [{"A1": 8, "B2": 12}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 10, "B2": 20}, "ZZ", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 12, "B2": 11}, "B2", 8], "fn": "reserve"}, "expect": {"ok": {"A1": 12, "B2": 3}}}
+{"call": {"args": [{"A1": 14, "B2": 15}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 2, "B2": 1}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 16, "B2": 5}, "A1", 5], "fn": "reserve"}, "expect": {"ok": {"A1": 11, "B2": 5}}}
+{"call": {"args": [{"A1": 6, "B2": 17}, "A1", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 4, "B2": 17}}}
+{"call": {"args": [{"A1": 3, "B2": 0}, "ZZ", 8], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0, "B2": 0}, "B2", 5], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 11}, "A1", 9], "fn": "reserve"}, "expect": {"ok": {"A1": 10, "B2": 11}}}
+{"call": {"args": [{"A1": 11, "B2": 9}, "B2", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 6, "B2": 4}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 18, "B2": 19}, "A1", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 15, "B2": 19}}}
+{"call": {"args": [{"A1": 4, "B2": 17}, "B2", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 4, "B2": 15}}}
+{"call": {"args": [{"A1": 0, "B2": 0}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 10, "B2": 12}, "ZZ", 8], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 1, "B2": 17}, "ZZ", 3], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 20, "B2": 0}, "ZZ", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 6, "B2": 12}, "B2", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 6, "B2": 11}}}
+{"call": {"args": [{"A1": 10, "B2": 1}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 20, "B2": 0}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 19, "B2": 5}, "ZZ", 4], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 20, "B2": 0}, "B2", 7], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 15, "B2": 16}, "A1", 9], "fn": "reserve"}, "expect": {"ok": {"A1": 6, "B2": 16}}}
+{"call": {"args": [{"A1": 1, "B2": 9}, "ZZ", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 15, "B2": 10}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 11, "B2": 9}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 2}, "A1", 2], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 7, "B2": 18}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 19, "B2": 4}, "A1", 4], "fn": "reserve"}, "expect": {"ok": {"A1": 15, "B2": 4}}}
+{"call": {"args": [{"A1": 18, "B2": 15}, "A1", 9], "fn": "reserve"}, "expect": {"ok": {"A1": 9, "B2": 15}}}
+{"call": {"args": [{"A1": 16, "B2": 1}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 20, "B2": 1}, "B2", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0, "B2": 7}, "A1", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 15, "B2": 19}, "B2", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 15, "B2": 18}}}
+{"call": {"args": [{"A1": 12, "B2": 2}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 4, "B2": 15}, "B2", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 4, "B2": 14}}}
+{"call": {"args": [{"A1": 7, "B2": 19}, "ZZ", 6], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 0}, "A1", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 9, "B2": 0}}}
+{"call": {"args": [{"A1": 14, "B2": 17}, "ZZ", 5], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 11, "B2": 17}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 0}, "B2", 3], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 8, "B2": 19}, "B2", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 8, "B2": 9}}}
+{"call": {"args": [{"A1": 11, "B2": 10}, "A1", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 1, "B2": 10}}}
+{"call": {"args": [{"A1": 20, "B2": 0}, "B2", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 0}, "A1", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 20, "B2": 6}, "B2", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 20, "B2": 4}}}
+{"call": {"args": [{"A1": 16, "B2": 5}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 20, "B2": 16}, "ZZ", 1], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 8, "B2": 14}, "A1", 6], "fn": "reserve"}, "expect": {"ok": {"A1": 2, "B2": 14}}}
+{"call": {"args": [{"A1": 14, "B2": 1}, "B2", 3], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 17, "B2": 9}, "A1", 8], "fn": "reserve"}, "expect": {"ok": {"A1": 9, "B2": 9}}}
+{"call": {"args": [{"A1": 1, "B2": 1}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 0, "B2": 1}}}
+{"call": {"args": [{"A1": 2, "B2": 7}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 1, "B2": 7}}}
+{"call": {"args": [{"A1": 17, "B2": 1}, "B2", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 7, "B2": 1}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 19, "B2": 1}, "ZZ", 1], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 12, "B2": 14}, "A1", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 20, "B2": 1}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 0, "B2": 5}, "ZZ", 7], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0, "B2": 3}, "A1", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 15, "B2": 7}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 1, "B2": 0}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 14}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 0, "B2": 20}, "ZZ", 5], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 3, "B2": 16}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 13, "B2": 2}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 7, "B2": 9}, "A1", 4], "fn": "reserve"}, "expect": {"ok": {"A1": 3, "B2": 9}}}
+{"call": {"args": [{"A1": 20, "B2": 8}, "B2", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 3, "B2": 12}, "ZZ", 8], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 1, "B2": 4}, "ZZ", 3], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 1, "B2": 14}, "A1", 2], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 15, "B2": 11}, "A1", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 12, "B2": 11}}}
+{"call": {"args": [{"A1": 5, "B2": 7}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 4, "B2": 7}}}
+{"call": {"args": [{"A1": 10, "B2": 3}, "A1", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 7, "B2": 3}}}
+{"call": {"args": [{"A1": 19, "B2": 19}, "B2", 4], "fn": "reserve"}, "expect": {"ok": {"A1": 19, "B2": 15}}}
+{"call": {"args": [{"A1": 1, "B2": 16}, "B2", 5], "fn": "reserve"}, "expect": {"ok": {"A1": 1, "B2": 11}}}
+{"call": {"args": [{"A1": 11, "B2": 16}, "A1", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 8, "B2": 16}}}
+{"call": {"args": [{"A1": 0, "B2": 4}, "B2", 6], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 5, "B2": 0}, "ZZ", 2], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 18, "B2": 17}, "A1", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 8, "B2": 17}}}
+{"call": {"args": [{"A1": 16, "B2": 11}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 19}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 5, "B2": 4}, "ZZ", 7], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 5, "B2": 19}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 4, "B2": 19}}}
+{"call": {"args": [{"A1": 18, "B2": 9}, "A1", 9], "fn": "reserve"}, "expect": {"ok": {"A1": 9, "B2": 9}}}
+{"call": {"args": [{"A1": 0, "B2": 1}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 4, "B2": 2}, "B2", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 9, "B2": 20}, "A1", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 0, "B2": 1}, "ZZ", 8], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 6}, "B2", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 19, "B2": 3}}}
+{"call": {"args": [{"A1": 6, "B2": 6}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 15, "B2": 0}, "A1", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 5, "B2": 0}}}
+{"call": {"args": [{"A1": 17, "B2": 8}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 16, "B2": 8}}}
+{"call": {"args": [{"A1": 0, "B2": 12}, "ZZ", 8], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 7, "B2": 15}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 20, "B2": 1}, "A1", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 10, "B2": 1}}}
+{"call": {"args": [{"A1": 0, "B2": 8}, "B2", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 10, "B2": 1}, "A1", 6], "fn": "reserve"}, "expect": {"ok": {"A1": 4, "B2": 1}}}
+{"call": {"args": [{"A1": 10, "B2": 1}, "B2", 5], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 20}, "ZZ", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 20, "B2": 2}, "A1", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 18, "B2": 2}}}
+{"call": {"args": [{"A1": 7, "B2": 17}, "ZZ", 4], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 2, "B2": 19}, "B2", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 2, "B2": 9}}}
+{"call": {"args": [{"A1": 8, "B2": 19}, "B2", 5], "fn": "reserve"}, "expect": {"ok": {"A1": 8, "B2": 14}}}
+{"call": {"args": [{"A1": 19, "B2": 8}, "A1", 9], "fn": "reserve"}, "expect": {"ok": {"A1": 10, "B2": 8}}}
+{"call": {"args": [{"A1": 3, "B2": 3}, "ZZ", 1], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 6, "B2": 20}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 12, "B2": 12}, "A1", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 0, "B2": 17}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 3, "B2": 13}, "A1", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 1, "B2": 20}, "A1", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 14, "B2": 20}, "ZZ", 7], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 1}, "B2", 3], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 13, "B2": 19}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 16, "B2": 2}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 13, "B2": 15}, "ZZ", 5], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 2, "B2": 13}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 6, "B2": 1}, "B2", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 10, "B2": 5}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 0, "B2": 14}, "A1", 5], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 2, "B2": 13}, "ZZ", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 12, "B2": 1}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 0, "B2": 19}, "A1", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 2, "B2": 1}, "B2", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 6, "B2": 14}, "B2", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 6, "B2": 4}}}
+{"call": {"args": [{"A1": 5, "B2": 0}, "A1", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 3, "B2": 0}}}
+{"call": {"args": [{"A1": 9, "B2": 1}, "ZZ", 6], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 3, "B2": 15}, "B2", 7], "fn": "reserve"}, "expect": {"ok": {"A1": 3, "B2": 8}}}
+{"call": {"args": [{"A1": 19, "B2": 16}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 3, "B2": 14}, "ZZ", 8], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 11, "B2": 11}, "ZZ", 8], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 15, "B2": 13}, "B2", 8], "fn": "reserve"}, "expect": {"ok": {"A1": 15, "B2": 5}}}
+{"call": {"args": [{"A1": 20, "B2": 15}, "A1", 5], "fn": "reserve"}, "expect": {"ok": {"A1": 15, "B2": 15}}}
+{"call": {"args": [{"A1": 0, "B2": 9}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 0}, "A1", 6], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 5, "B2": 14}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 9, "B2": 1}, "A1", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 7, "B2": 1}}}
+{"call": {"args": [{"A1": 10, "B2": 12}, "A1", 8], "fn": "reserve"}, "expect": {"ok": {"A1": 2, "B2": 12}}}
+{"call": {"args": [{"A1": 17, "B2": 7}, "A1", 10], "fn": "reserve"}, "expect": {"ok": {"A1": 7, "B2": 7}}}
+{"call": {"args": [{"A1": 0, "B2": 6}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 10, "B2": 11}, "A1", 5], "fn": "reserve"}, "expect": {"ok": {"A1": 5, "B2": 11}}}
+{"call": {"args": [{"A1": 0, "B2": 0}, "B2", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0, "B2": 19}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 0}, "A1", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0, "B2": 0}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 12, "B2": 13}, "ZZ", 5], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 18, "B2": 0}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 6, "B2": 19}, "A1", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 6, "B2": 4}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 12, "B2": 1}, "ZZ", 8], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0, "B2": 18}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 0, "B2": 10}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 0, "B2": 0}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 19, "B2": 17}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 18, "B2": 17}}}
+{"call": {"args": [{"A1": 3, "B2": 12}, "ZZ", 9], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 6, "B2": 1}, "ZZ", 2], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 2, "B2": 1}, "A1", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0, "B2": 20}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 20, "B2": 9}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 3, "B2": 1}, "A1", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 14}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 20, "B2": 20}, "A1", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 17, "B2": 20}}}
+{"call": {"args": [{"A1": 13, "B2": 0}, "ZZ", 5], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 19}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 15}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 0, "B2": 15}}}
+{"call": {"args": [{"A1": 13, "B2": 19}, "B2", 3], "fn": "reserve"}, "expect": {"ok": {"A1": 13, "B2": 16}}}
+{"call": {"args": [{"A1": 1, "B2": 15}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 13, "B2": 12}, "ZZ", 4], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 0, "B2": 7}, "A1", 6], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 1, "B2": 13}, "B2", 5], "fn": "reserve"}, "expect": {"ok": {"A1": 1, "B2": 8}}}
+{"call": {"args": [{"A1": 11, "B2": 17}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 14, "B2": 13}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 16, "B2": 1}, "B2", 7], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 1, "B2": 4}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 19, "B2": 1}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}

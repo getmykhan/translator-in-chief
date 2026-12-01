@@ -1,0 +1,291 @@
+{"$chief": {"elapsed_ns": 414045, "source": "web/pricing.ts", "source_sha256": "92b6036b3a08cb8ee54840f129c4aad300051f11579d1756ba15ec0c05ae3329", "version": 1}}
+{"call": {"args": [9], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [10], "fn": "volumeDiscountPct"}, "expect": {"ok": 5}}
+{"call": {"args": [19], "fn": "volumeDiscountPct"}, "expect": {"ok": 5}}
+{"call": {"args": [20], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [49], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [50], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [1, 10, null], "fn": "quote"}, "expect": {"ok": {"discount": 1, "subtotal": 10, "total": 9}}}
+{"call": {"args": [1, 10, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 501, "subtotal": 10, "total": 0}}}
+{"call": {"args": [100, 1, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 100, "total": 0}}}
+{"call": {"args": [1250, 50, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 9875, "subtotal": 62500, "total": 52625}}}
+{"call": {"args": [3, 10, null], "fn": "quote"}, "expect": {"ok": {"discount": 2, "subtotal": 30, "total": 28}}}
+{"call": {"args": [1, 5, "x"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [0, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [11612, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [14304, 103, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 221497, "subtotal": 1473312, "total": 1251815}}}
+{"call": {"args": [11756, 1, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 11756, "total": 11256}}}
+{"call": {"args": [6243, 12, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [10100, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [3557, 28, null], "fn": "quote"}, "expect": {"ok": {"discount": 9960, "subtotal": 99596, "total": 89636}}}
+{"call": {"args": [4328, 119, null], "fn": "quote"}, "expect": {"ok": {"discount": 77255, "subtotal": 515032, "total": 437777}}}
+{"call": {"args": [19953, 14, null], "fn": "quote"}, "expect": {"ok": {"discount": 13967, "subtotal": 279342, "total": 265375}}}
+{"call": {"args": [14073, 38, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 53977, "subtotal": 534774, "total": 480797}}}
+{"call": {"args": [19142, 1, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 19142, "total": 18642}}}
+{"call": {"args": [1, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [9791, 67, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 98900, "subtotal": 655997, "total": 557097}}}
+{"call": {"args": [7033, 52, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 55357, "subtotal": 365716, "total": 310359}}}
+{"call": {"args": [4734, 31, null], "fn": "quote"}, "expect": {"ok": {"discount": 14675, "subtotal": 146754, "total": 132079}}}
+{"call": {"args": [1970, 0, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [9278, 3, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 27834, "total": 27834}}}
+{"call": {"args": [1405, 119, null], "fn": "quote"}, "expect": {"ok": {"discount": 25079, "subtotal": 167195, "total": 142116}}}
+{"call": {"args": [20000, 120, null], "fn": "quote"}, "expect": {"ok": {"discount": 360000, "subtotal": 2400000, "total": 2040000}}}
+{"call": {"args": [8798, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 8798, "total": 8798}}}
+{"call": {"args": [15763, 99, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 234581, "subtotal": 1560537, "total": 1325956}}}
+{"call": {"args": [0, 74, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [9885, 0, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [1852, 0, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [0, 46, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [9032, 6, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 54192, "total": 53692}}}
+{"call": {"args": [13204, 109, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 216385, "subtotal": 1439236, "total": 1222851}}}
+{"call": {"args": [16218, 95, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [2815, 14, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 2471, "subtotal": 39410, "total": 36939}}}
+{"call": {"args": [19999, 20, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [8062, 16, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 6950, "subtotal": 128992, "total": 122042}}}
+{"call": {"args": [16132, 0, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [20000, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [20000, 18, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [7743, 25, null], "fn": "quote"}, "expect": {"ok": {"discount": 19358, "subtotal": 193575, "total": 174217}}}
+{"call": {"args": [18664, 44, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 82622, "subtotal": 821216, "total": 738594}}}
+{"call": {"args": [1, 88, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [17235, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [13588, 0, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [16130, 64, null], "fn": "quote"}, "expect": {"ok": {"discount": 154848, "subtotal": 1032320, "total": 877472}}}
+{"call": {"args": [4108, 119, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [13609, 33, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [15632, 120, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 281876, "subtotal": 1875840, "total": 1593964}}}
+{"call": {"args": [20000, 72, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [20000, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 20000, "total": 20000}}}
+{"call": {"args": [4559, 120, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [14919, 85, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 190717, "subtotal": 1268115, "total": 1077398}}}
+{"call": {"args": [19999, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [5787, 41, null], "fn": "quote"}, "expect": {"ok": {"discount": 23727, "subtotal": 237267, "total": 213540}}}
+{"call": {"args": [1, 69, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 510, "subtotal": 69, "total": 0}}}
+{"call": {"args": [14437, 76, null], "fn": "quote"}, "expect": {"ok": {"discount": 164582, "subtotal": 1097212, "total": 932630}}}
+{"call": {"args": [5341, 1, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [2058, 107, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [6599, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 6599, "total": 6599}}}
+{"call": {"args": [19999, 14, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 14499, "subtotal": 279986, "total": 265487}}}
+{"call": {"args": [15705, 120, null], "fn": "quote"}, "expect": {"ok": {"discount": 282690, "subtotal": 1884600, "total": 1601910}}}
+{"call": {"args": [20000, 34, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 68500, "subtotal": 680000, "total": 611500}}}
+{"call": {"args": [1, 1, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 1, "total": 0}}}
+{"call": {"args": [20000, 94, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 282500, "subtotal": 1880000, "total": 1597500}}}
+{"call": {"args": [0, 100, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [17201, 119, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 307538, "subtotal": 2046919, "total": 1739381}}}
+{"call": {"args": [5375, 84, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 68225, "subtotal": 451500, "total": 383275}}}
+{"call": {"args": [3811, 5, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 19055, "total": 19055}}}
+{"call": {"args": [12715, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 12715, "total": 12715}}}
+{"call": {"args": [3177, 106, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [10099, 1, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [8309, 1, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 8309, "total": 7809}}}
+{"call": {"args": [16659, 119, null], "fn": "quote"}, "expect": {"ok": {"discount": 297363, "subtotal": 1982421, "total": 1685058}}}
+{"call": {"args": [0, 76, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [13334, 29, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 39169, "subtotal": 386686, "total": 347517}}}
+{"call": {"args": [16727, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [0, 26, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [4725, 62, null], "fn": "quote"}, "expect": {"ok": {"discount": 43943, "subtotal": 292950, "total": 249007}}}
+{"call": {"args": [19999, 120, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [12598, 119, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 225374, "subtotal": 1499162, "total": 1273788}}}
+{"call": {"args": [13485, 1, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [10706, 68, null], "fn": "quote"}, "expect": {"ok": {"discount": 109201, "subtotal": 728008, "total": 618807}}}
+{"call": {"args": [19245, 1, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 19245, "total": 18745}}}
+{"call": {"args": [15273, 52, null], "fn": "quote"}, "expect": {"ok": {"discount": 119129, "subtotal": 794196, "total": 675067}}}
+{"call": {"args": [4646, 89, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 62524, "subtotal": 413494, "total": 350970}}}
+{"call": {"args": [1, 120, null], "fn": "quote"}, "expect": {"ok": {"discount": 18, "subtotal": 120, "total": 102}}}
+{"call": {"args": [13340, 119, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [19999, 119, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [519, 119, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [1358, 14, null], "fn": "quote"}, "expect": {"ok": {"discount": 951, "subtotal": 19012, "total": 18061}}}
+{"call": {"args": [15579, 14, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [5455, 57, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 47140, "subtotal": 310935, "total": 263795}}}
+{"call": {"args": [18097, 10, null], "fn": "quote"}, "expect": {"ok": {"discount": 9049, "subtotal": 180970, "total": 171921}}}
+{"call": {"args": [19999, 69, null], "fn": "quote"}, "expect": {"ok": {"discount": 206990, "subtotal": 1379931, "total": 1172941}}}
+{"call": {"args": [12843, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [19954, 57, null], "fn": "quote"}, "expect": {"ok": {"discount": 170607, "subtotal": 1137378, "total": 966771}}}
+{"call": {"args": [6491, 28, null], "fn": "quote"}, "expect": {"ok": {"discount": 18175, "subtotal": 181748, "total": 163573}}}
+{"call": {"args": [0, 29, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [20000, 62, null], "fn": "quote"}, "expect": {"ok": {"discount": 186000, "subtotal": 1240000, "total": 1054000}}}
+{"call": {"args": [9472, 119, null], "fn": "quote"}, "expect": {"ok": {"discount": 169075, "subtotal": 1127168, "total": 958093}}}
+{"call": {"args": [10421, 17, null], "fn": "quote"}, "expect": {"ok": {"discount": 8858, "subtotal": 177157, "total": 168299}}}
+{"call": {"args": [19178, 21, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 40774, "subtotal": 402738, "total": 361964}}}
+{"call": {"args": [0, 26, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [19999, 64, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [681, 74, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [1, 8, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 8, "total": 8}}}
+{"call": {"args": [13504, 17, null], "fn": "quote"}, "expect": {"ok": {"discount": 11478, "subtotal": 229568, "total": 218090}}}
+{"call": {"args": [1493, 72, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [20000, 0, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [0, 72, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [19999, 23, null], "fn": "quote"}, "expect": {"ok": {"discount": 45998, "subtotal": 459977, "total": 413979}}}
+{"call": {"args": [8956, 40, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 36324, "subtotal": 358240, "total": 321916}}}
+{"call": {"args": [20000, 92, null], "fn": "quote"}, "expect": {"ok": {"discount": 276000, "subtotal": 1840000, "total": 1564000}}}
+{"call": {"args": [13529, 50, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 101968, "subtotal": 676450, "total": 574482}}}
+{"call": {"args": [5335, 27, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [18364, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 18364, "total": 18364}}}
+{"call": {"args": [8075, 46, null], "fn": "quote"}, "expect": {"ok": {"discount": 37145, "subtotal": 371450, "total": 334305}}}
+{"call": {"args": [3019, 42, null], "fn": "quote"}, "expect": {"ok": {"discount": 12680, "subtotal": 126798, "total": 114118}}}
+{"call": {"args": [20000, 67, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 201500, "subtotal": 1340000, "total": 1138500}}}
+{"call": {"args": [15399, 53, null], "fn": "quote"}, "expect": {"ok": {"discount": 122422, "subtotal": 816147, "total": 693725}}}
+{"call": {"args": [19999, 105, null], "fn": "quote"}, "expect": {"ok": {"discount": 314984, "subtotal": 2099895, "total": 1784911}}}
+{"call": {"args": [8061, 40, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [7132, 66, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [4590, 24, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 11516, "subtotal": 110160, "total": 98644}}}
+{"call": {"args": [11650, 120, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 210200, "subtotal": 1398000, "total": 1187800}}}
+{"call": {"args": [10960, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [6694, 0, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [4015, 120, null], "fn": "quote"}, "expect": {"ok": {"discount": 72270, "subtotal": 481800, "total": 409530}}}
+{"call": {"args": [1447, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 1447, "total": 1447}}}
+{"call": {"args": [0, 21, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [3289, 13, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 2638, "subtotal": 42757, "total": 40119}}}
+{"call": {"args": [4146, 1, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [10466, 119, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 187318, "subtotal": 1245454, "total": 1058136}}}
+{"call": {"args": [5631, 84, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 71451, "subtotal": 473004, "total": 401553}}}
+{"call": {"args": [6160, 1, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [1, 120, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 518, "subtotal": 120, "total": 0}}}
+{"call": {"args": [20000, 14, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 14500, "subtotal": 280000, "total": 265500}}}
+{"call": {"args": [0, 87, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [20000, 107, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [14577, 44, null], "fn": "quote"}, "expect": {"ok": {"discount": 64139, "subtotal": 641388, "total": 577249}}}
+{"call": {"args": [19472, 74, null], "fn": "quote"}, "expect": {"ok": {"discount": 216139, "subtotal": 1440928, "total": 1224789}}}
+{"call": {"args": [20000, 35, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 70500, "subtotal": 700000, "total": 629500}}}
+{"call": {"args": [7602, 57, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 65497, "subtotal": 433314, "total": 367817}}}
+{"call": {"args": [1, 65, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 510, "subtotal": 65, "total": 0}}}
+{"call": {"args": [1, 85, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [17806, 119, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 318337, "subtotal": 2118914, "total": 1800577}}}
+{"call": {"args": [5767, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 5767, "total": 5767}}}
+{"call": {"args": [8628, 0, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [2836, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 2836, "total": 2836}}}
+{"call": {"args": [13003, 0, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [0, 117, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [20000, 43, null], "fn": "quote"}, "expect": {"ok": {"discount": 86000, "subtotal": 860000, "total": 774000}}}
+{"call": {"args": [1, 0, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [17230, 44, null], "fn": "quote"}, "expect": {"ok": {"discount": 75812, "subtotal": 758120, "total": 682308}}}
+{"call": {"args": [1, 23, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 502, "subtotal": 23, "total": 0}}}
+{"call": {"args": [15716, 95, null], "fn": "quote"}, "expect": {"ok": {"discount": 223953, "subtotal": 1493020, "total": 1269067}}}
+{"call": {"args": [10310, 8, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [15927, 119, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 284797, "subtotal": 1895313, "total": 1610516}}}
+{"call": {"args": [0, 103, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [3121, 1, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 3121, "total": 2621}}}
+{"call": {"args": [1358, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [0, 30, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [15768, 79, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 187351, "subtotal": 1245672, "total": 1058321}}}
+{"call": {"args": [3536, 23, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [18353, 0, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [16377, 87, null], "fn": "quote"}, "expect": {"ok": {"discount": 213720, "subtotal": 1424799, "total": 1211079}}}
+{"call": {"args": [1116, 13, null], "fn": "quote"}, "expect": {"ok": {"discount": 725, "subtotal": 14508, "total": 13783}}}
+{"call": {"args": [10165, 119, null], "fn": "quote"}, "expect": {"ok": {"discount": 181445, "subtotal": 1209635, "total": 1028190}}}
+{"call": {"args": [3683, 38, null], "fn": "quote"}, "expect": {"ok": {"discount": 13995, "subtotal": 139954, "total": 125959}}}
+{"call": {"args": [12891, 81, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [2956, 74, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [18097, 120, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [1, 109, null], "fn": "quote"}, "expect": {"ok": {"discount": 16, "subtotal": 109, "total": 93}}}
+{"call": {"args": [15502, 0, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [9467, 86, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [765, 117, null], "fn": "quote"}, "expect": {"ok": {"discount": 13426, "subtotal": 89505, "total": 76079}}}
+{"call": {"args": [20000, 78, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 234500, "subtotal": 1560000, "total": 1325500}}}
+{"call": {"args": [2040, 19, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 2438, "subtotal": 38760, "total": 36322}}}
+{"call": {"args": [3995, 81, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [7221, 0, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [0, 106, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [20000, 44, null], "fn": "quote"}, "expect": {"ok": {"discount": 88000, "subtotal": 880000, "total": 792000}}}
+{"call": {"args": [0, 1, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [1, 104, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 516, "subtotal": 104, "total": 0}}}
+{"call": {"args": [0, 62, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [19999, 1, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 19999, "total": 19999}}}
+{"call": {"args": [0, 114, null], "fn": "quote"}, "expect": {"ok": {"discount": 0, "subtotal": 0, "total": 0}}}
+{"call": {"args": [14379, 46, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 66643, "subtotal": 661434, "total": 594791}}}
+{"call": {"args": [19999, 73, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 219489, "subtotal": 1459927, "total": 1240438}}}
+{"call": {"args": [1684, 114, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 29296, "subtotal": 191976, "total": 162680}}}
+{"call": {"args": [0, 74, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [1, 101, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 515, "subtotal": 101, "total": 0}}}
+{"call": {"args": [16192, 49, null], "fn": "quote"}, "expect": {"ok": {"discount": 79341, "subtotal": 793408, "total": 714067}}}
+{"call": {"args": [0, 119, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 500, "subtotal": 0, "total": 0}}}
+{"call": {"args": [16012, 1, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [1, 35, null], "fn": "quote"}, "expect": {"ok": {"discount": 4, "subtotal": 35, "total": 31}}}
+{"call": {"args": [8461, 36, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [14998, 27, null], "fn": "quote"}, "expect": {"ok": {"discount": 40495, "subtotal": 404946, "total": 364451}}}
+{"call": {"args": [992, 69, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 10767, "subtotal": 68448, "total": 57681}}}
+{"call": {"args": [20000, 69, null], "fn": "quote"}, "expect": {"ok": {"discount": 207000, "subtotal": 1380000, "total": 1173000}}}
+{"call": {"args": [19571, 115, "SAVE5"], "fn": "quote"}, "expect": {"ok": {"discount": 338100, "subtotal": 2250665, "total": 1912565}}}
+{"call": {"args": [18834, 90, null], "fn": "quote"}, "expect": {"ok": {"discount": 254259, "subtotal": 1695060, "total": 1440801}}}
+{"call": {"args": [8679, 95, "save5"], "fn": "quote"}, "expect": {"err": "RangeError"}}
+{"call": {"args": [76], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [59], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [66], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [91], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [1], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [0], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [18], "fn": "volumeDiscountPct"}, "expect": {"ok": 5}}
+{"call": {"args": [47], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [62], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [31], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [100], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [115], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [25], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [15], "fn": "volumeDiscountPct"}, "expect": {"ok": 5}}
+{"call": {"args": [-5], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [53], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [102], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [-1], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [89], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [88], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [-4], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [43], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [46], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [11], "fn": "volumeDiscountPct"}, "expect": {"ok": 5}}
+{"call": {"args": [119], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [95], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [68], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [97], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [3], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [98], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [87], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [120], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [113], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [71], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [2], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [32], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [29], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [24], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [106], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [78], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [35], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [109], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [110], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [40], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [72], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [48], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [85], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [103], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [4], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [94], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [16], "fn": "volumeDiscountPct"}, "expect": {"ok": 5}}
+{"call": {"args": [96], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [81], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [60], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [69], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [30], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [73], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [-3], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [117], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [6], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [28], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [57], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [82], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [61], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [84], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [39], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [51], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [7], "fn": "volumeDiscountPct"}, "expect": {"ok": 0}}
+{"call": {"args": [27], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [111], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [63], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [54], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [104], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [74], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [90], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [36], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [45], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [44], "fn": "volumeDiscountPct"}, "expect": {"ok": 10}}
+{"call": {"args": [112], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}
+{"call": {"args": [108], "fn": "volumeDiscountPct"}, "expect": {"ok": 15}}

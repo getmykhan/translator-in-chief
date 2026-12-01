@@ -1,0 +1,1 @@
+[{"method": "POST", "path": "/charges", "status": 200, "json": {"id": "ch_test", "status": "succeeded"}}]

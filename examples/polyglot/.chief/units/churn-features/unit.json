@@ -1,0 +1,35 @@
+{
+  "kind": "module",
+  "sources": [
+    "ml/churn/features.py"
+  ],
+  "target": "dest/src/features.rs",
+  "api": {
+    "normalize": {
+      "args": [
+        {
+          "int": [
+            0,
+            120
+          ]
+        },
+        {
+          "int": [
+            0,
+            20000
+          ]
+        },
+        {
+          "int": [
+            0,
+            15
+          ]
+        }
+      ]
+    }
+  },
+  "world": {},
+  "notes": [
+    "from chief plan"
+  ]
+}

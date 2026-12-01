@@ -39,3 +39,27 @@ Checked against real ports. Each row is a behavior that compiles fine in the tar
 | JS `Array.includes`, `===` on NaN, `-0` | Rust `==` on f64 | match the source's equality explicitly |
 | Python `min`/`max` with NaN return whichever comparison lets through | `f64::min` ignores NaN | test NaN in both argument positions |
 | Validation that raises before mutating state | mutating first, then checking | keep the source's order of checks and writes |
+
+## Go
+
+| Source behavior | Naive target | Match it with |
+|---|---|---|
+| Python `//`, `%`, `divmod` floor; JS `%` truncates like Go's, so a JS source ports `%` as is | Go `/` and `%` truncate toward zero (`-5 / 3 == -1`, `-5 % 3 == -2`) | when `r := a % b` is negative and `b` is positive, use `q - 1` and `r + b`; handle a negative `b` by hand |
+| Python `len(s)` counts code points; JS `.length` counts UTF-16 units | Go `len(s)` counts bytes | `utf8.RuneCountInString`, or `utf16.Encode([]rune(s))` for JS |
+| Python `round()` is half to even | `math.Round` rounds half away from zero | `math.RoundToEven` |
+| An empty Python list or JS array encodes as `[]` | a nil Go slice encodes as `null` | the driver's `enc` turns nil slices into `[]`; in your own code, `make([]T, 0)` |
+| Python ints never overflow | Go `int` wraps silently at 2^63 | `math/big`, or check before adding and multiplying |
+| Python dicts and JS objects keep insertion order | Go map iteration order is random | a slice of key and value pairs, or sort the keys when order is observable |
+| Python `datetime` and JS `Date` have no zero value | `time.Time{}` is year 1 and a nil `*time.Time` is null | return a pointer and encode nil as null, or pass the instant in as an argument |
+
+## C and C++ (as the source)
+
+| Source behavior | Naive target | Match it with |
+|---|---|---|
+| Signed overflow is undefined, so C code usually guards or saturates (`LLONG_MAX`), and an unguarded case is a latent bug | Python ints never overflow, so the port answers differently past the guard | port the guard exactly; record inputs at and beyond the limit, and build the source with `-fsanitize=undefined -fno-sanitize-recover=undefined` |
+| `/` and `%` truncate toward zero: `-7 / 2` is `-3`, `-7 % 2` is `-1` | Python `//` and `%` floor: `-4` and `1` | take `abs`, divide, restore the sign; record negative operands |
+| `round` rounds half away from zero: `round(2.5)` is `3` | Python `round(2.5)` is `2` (half to even) | `math.floor(abs(x) + 0.5)` with the sign restored; record `.5` inputs |
+| `char` is signed on x86 and unsigned on ARM; `c >= 0x80` and `isdigit(c)` depend on it | a Python `str` compares code points | decide on the source's behavior for bytes above 127 and record a non-ASCII input |
+| `strlen`, `strcmp` and every `char *` API stop at NUL | a Python `str` holds NUL like any character | keep NUL out of the input spec, or port the truncation |
+| Failure is a return code, `NULL` or `errno`, not an exception | the port raises (or does not) by its own rules | map each code to one exception class in the driver, and raise that class in the port |
+| `strlen` and indexing count bytes of UTF-8 | Python `len` counts code points | count bytes (`len(s.encode())`) where the source does |

@@ -1,0 +1,9 @@
+{"fn": "score", "args": [0, 0, 0]}
+{"fn": "score", "args": [60, 10000, 10]}
+{"fn": "score", "args": [12, 4500, 2]}
+{"fn": "label", "args": [12, 4500, 2]}
+{"fn": "label", "args": [13, 4500, 2]}
+{"fn": "label", "args": [60, 1500, 0]}
+{"fn": "label", "args": [1, 9000, 10]}
+{"fn": "score", "args": [6, 3000, 50]}
+{"fn": "label", "args": [0, 0, 0]}

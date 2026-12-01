@@ -1,0 +1,12 @@
+cabal-version:      2.4
+name:               chief-ship
+version:            0.1.0.0
+build-type:         Simple
+
+executable chief-driver
+    main-is:          ChiefDriver.hs
+    hs-source-dirs:   app, src
+    other-modules:    Shipping
+    build-depends:    base, aeson, bytestring, containers, text
+    default-language: Haskell2010
+    ghc-options:      -Wall

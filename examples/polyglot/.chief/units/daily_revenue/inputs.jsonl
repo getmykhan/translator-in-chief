@@ -1,0 +1,2 @@
+{"args": [], "files": {"orders.csv": "day,sku,amount_cents\n2026-01-01,A1,1250\n"}}
+{"args": [], "files": {"orders.csv": "day,sku,amount_cents\n"}}

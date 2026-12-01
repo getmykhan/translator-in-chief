@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "canonical": "rust",
+  "sources": ["services", "web", "inventory", "jobs", "dags", "ml"],
+  "exempt": {
+    "inventory/cmd/chief_driver/main.go": {"why": "chief driver", "approved_by": "polyglot example", "approved_on": "2026-11-30"}
+  },
+  "people": {},
+  "languages": {
+    "rust": {"cwd": "dest"},
+    "go": {"cwd": "inventory"}
+  }
+}

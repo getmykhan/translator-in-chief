@@ -1,0 +1,2 @@
+{"$chief": {"elapsed_ns": null, "source": "dags/nightly.py", "source_sha256": "0d9da6a60b09d9c835a22a9e51f613fac81e70d4d4e1bff2dd6eb7448db8d5e7", "version": 1}}
+{"call": {"shape": true}, "expect": {"ok": {"dags": {"nightly": {"schedule": "@daily", "tasks": {"revenue": {"kind": "BashOperator", "retries": 2, "upstream": []}, "score": {"kind": "BashOperator", "retries": 1, "upstream": ["revenue"]}}}}}}}

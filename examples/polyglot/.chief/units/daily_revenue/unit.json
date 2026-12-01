@@ -1,0 +1,67 @@
+{
+  "kind": "command",
+  "sources": [
+    "jobs/daily_revenue.py"
+  ],
+  "target": "dest/src/bin/daily_revenue.rs",
+  "api": {
+    "files": {
+      "orders.csv": {
+        "table": {
+          "columns": {
+            "day": {
+              "enum": [
+                "2026-01-01",
+                "2026-01-02",
+                "2026-01-03"
+              ]
+            },
+            "sku": {
+              "enum": [
+                "A1",
+                "B2",
+                "ZZ"
+              ]
+            },
+            "amount_cents": {
+              "int": [
+                0,
+                5000
+              ]
+            }
+          },
+          "rows": [
+            1,
+            20
+          ]
+        }
+      }
+    },
+    "count": 8
+  },
+  "world": {},
+  "notes": [
+    "from chief plan",
+    "Spark output is a directory of part files; the table reader merges them and rows compare as a bag"
+  ],
+  "run": {
+    "source": "python3 jobs/daily_revenue.py --in {in}/orders.csv --out {out}/daily",
+    "target": "cargo run -q --release --bin daily_revenue -- --in {in}/orders.csv --out {out}/daily",
+    "source_cwd": ".",
+    "target_cwd": "dest",
+    "timeout": 300
+  },
+  "outputs": {
+    "stdout": "ignore",
+    "tables": {
+      "daily": {
+        "path": "daily",
+        "format": "csv",
+        "header": true
+      }
+    }
+  },
+  "random": {
+    "seed": 1
+  }
+}

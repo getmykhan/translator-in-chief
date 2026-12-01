@@ -10,10 +10,10 @@
   <a href="https://github.com/getmykhan/translator-in-chief/actions/workflows/ci.yml"><img src="https://github.com/getmykhan/translator-in-chief/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/getmykhan/translator-in-chief/releases"><img src="https://img.shields.io/github/v/release/getmykhan/translator-in-chief?include_prereleases" alt="release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <a href="https://agentskills.io"><img src="https://img.shields.io/badge/Agent%20Skills-4-purple" alt="4 Agent Skills"></a>
+  <a href="https://agentskills.io"><img src="https://img.shields.io/badge/Agent%20Skills-5-purple" alt="5 Agent Skills"></a>
 </p>
 
-Your Python people write Python. Your TypeScript people write TypeScript. Your deploy target is Rust. Translator in Chief lets each of them keep working in the language they know: it records what their code does, has your coding agent translate it into the one language you ship, and blocks the merge until the translation answers every recorded case the same way.
+Translator in Chief lets a polyglot team ship one codebase. Engineers keep writing Python, TypeScript or Go. On every commit, chief records what the changed code does and your coding agent carries the change into the language you deploy. A deterministic gate holds the merge until the port matches every recorded answer.
 
 ```text
 /plugin marketplace add getmykhan/translator-in-chief
@@ -33,20 +33,32 @@ Coding agents now port code between languages in minutes. A port that compiles c
 | Behavior changes hide in diffs of code you can't read | Behavior changes show up as a diff of recorded answers |
 | Agents grade their own translations | A deterministic gate grades them, and re-runs the source to catch tampered expectations |
 
+## Who it's for
+
+Startups and small teams: one product, two or three languages, up to a few hundred thousand lines. Chief stays on for the life of the repo, and every commit that touches a source file passes through it.
+
+Your code will hit edge cases chief can't port by itself. Chief catches them and your agent fixes them:
+
+1. Chief turns the gate red on anything it can't prove, such as a value it can't record, a cloud call, or a file no unit covers. The message names the fix and the command to run next.
+2. Your agent makes the fix and runs chief again, the same loop as a failing test.
+3. A person signs off only on code that stays in its original language.
+
+If a wrong port ever passes the gate, chief has a bug. Report it.
+
 ## How it works
 
 ```text
   py/billing.py ─┐                                  ┌─ chief gate ─▶ merge
-  ts/slug.ts ────┼─▶ capture ─▶ translate ─▶ optimize ─┤
+  ts/slug.ts ────┼─▶ record  ─▶ translate ─▶ optimize ─┤
   web/cart.js ───┘   (cases)    (agent)      (agent)    └─ red ─▶ blocked, with the failing inputs
 ```
 
-1. **Capture.** `chief record` runs the original on hand-picked edge cases plus hundreds of generated inputs and stores every answer, errors included, as cases.
+1. **Record.** `chief record` runs the original on hand-picked edge cases plus hundreds of generated inputs and stores every answer, errors included, as cases.
 2. **Translate.** Your agent writes the canonical version and a small driver; `chief verify` replays every case and prints each mismatch with its input.
 3. **Optimize.** With the cases as a safety net, the agent refactors toward idiomatic, faster code. `chief verify` reports time per call in both languages.
 4. **Gate.** `chief gate` re-runs the source to confirm the cases are honest, replays every unit, and runs the canonical tests. CI and pre-commit call the same command.
 
-The originals stay in the repo as the record of intent. When an author changes `py/billing.py`, the unit goes stale until someone records and re-verifies it.
+**Every commit after that.** The originals stay in the repo as the record of intent. When an author changes `py/billing.py`, its unit and every unit that imports it go stale. The author's agent re-records, updates the port and verifies it before the commit lands. Claude Code hooks prompt the agent; pre-commit and CI run the same check for every other harness.
 
 ## Install
 
@@ -170,6 +182,7 @@ chief gate: pass (2 units, 0 problems)
 | [`chief-translate`](skills/chief-translate/SKILL.md) | the agent, on its own | code in one language has to land in the canonical one with identical behavior |
 | [`chief-optimize`](skills/chief-optimize/SKILL.md) | the agent or you | a passing translation should get faster or more idiomatic without changing behavior |
 | [`chief-view`](skills/chief-view/SKILL.md) | you | reading, reviewing, or changing canonical code in the language you know |
+| [`chief-migrate`](skills/chief-migrate/SKILL.md) | you or the agent | bringing a whole repo in: plan it, then land one proven unit per commit |
 
 `chief-translate` ships three references: the [wire protocol](skills/chief-translate/references/protocol.md), a [Rust driver template](skills/chief-translate/references/rust-driver.md), and a table of [translation traps](skills/chief-translate/references/traps.md).
 
@@ -191,9 +204,44 @@ The hooks only read `.chief/` and hash files. They never run project code.
 | `chief add py/billing.py --target crate/src/billing.rs` | register a translation unit; infers input specs from Python type hints |
 | `chief record billing` | run the source on every input; store answers as cases |
 | `chief verify billing [--impl FILE]` | build and replay against the target, or any file in any configured language |
+| `chief capture billing -- pytest tests/` | turn your test run into recorded inputs |
+| `chief plan` | scan the repo into `.chief/plan.json`: units, kinds, worlds, edges |
+| `chief next` | the next unit to migrate, leaves first |
+| `chief block billing --why "reason"` | park a unit in the plan; `chief block billing --clear` unparks it |
+| `chief exempt FILE --why "reason"` | propose leaving a file in its language; the gate stays red until a person runs `chief exempt FILE --approve` |
+| `chief exempt billing::render --why "reason"` | propose skipping one function or class a unit can't record; same sign-off |
+| `chief impact FILE... [--names]` | which units re-verify when these files change; `--names` prints migrated units only |
+| `chief why billing` | why a unit is not done, and what holds it up |
+| `chief map [--out PATH]` | write `.chief/map.html`, the migration map, and print its path |
 | `chief status` | what blocks a merge, without running code |
 | `chief gate` | the full check CI runs; exit 1 on any problem |
 | `chief me --lang python` | the language you work in, kept out of git |
+
+## Whole stacks
+
+A repo rarely holds one module. `examples/polyglot` carries six teams into one Rust crate in `dest/`:
+
+| Team | Source | Kind | Destination |
+|---|---|---|---|
+| Orders | `services/orders` FastAPI + SQLite + payments upstream | service, world sqlite + http | `src/bin/orders_api.rs` (axum + rusqlite) |
+| Web | `web/pricing.ts` | module | `src/pricing.rs` |
+| Inventory | `inventory/` Go package | module | `src/inventory.rs` |
+| Data | `jobs/daily_revenue.py` PySpark | command, tables | `src/bin/daily_revenue.rs` |
+| Orchestration | `dags/nightly.py` Airflow | workflow | `src/bin/nightly.rs` |
+| ML | `ml/churn/predict.py` + `weights.json` | module with assets | `src/churn.rs` |
+
+A team runs six commands:
+
+```sh
+chief plan             # scan the repo: units, kinds, worlds, dependency edges
+chief next             # the next unit, leaves first
+chief capture UNIT -- COMMAND...   # inputs from your own tests
+chief record UNIT      # run the source, store the answers
+chief verify UNIT      # replay them against the port
+chief gate             # the check CI runs
+```
+
+`chief plan --apply` writes a unit dir for every planned unit, and the gate checks every unit dir in full, so commit one unit at a time. `chief impact FILE...` lists the units that re-verify when files change. `chief why UNIT` names what holds a unit up. An agent can propose an exemption but can't approve one: the gate stays red until a person signs it with `chief exempt FILE --approve`, and progress counts exempt units (`progress: 7/7 units migrated, 3 exempt`). The `chief-migrate` skill drives the loop for an agent, one commit per unit. CI builds an image with every toolchain, runs `chief gate` in `examples/polyglot`, and mutates one source file per kind to check that the gate fails on that unit and on everything that depends on it. Guides cover [web, databases, dataframes, Airflow and ML inference](skills/chief-translate/references/frameworks/).
 
 ## Languages
 
@@ -201,8 +249,9 @@ The hooks only read `.chief/` and hash files. They never run project code.
 |---|---|---|
 | Python | ✅ | ✅ |
 | TypeScript, JavaScript | ✅ | ✅ |
-| Rust | driver template | ✅ |
-| Go | write a driver | ✅ (config preset) |
+| Rust, Go | [driver template](skills/chief-translate/references/drivers/README.md) | ✅ (config presets) |
+| C and C++ | [driver template](skills/chief-translate/references/drivers/README.md) | source only |
+| Haskell, Swift | no | [driver template](skills/chief-translate/references/drivers/README.md), destination only |
 | anything else | [write a driver](skills/chief-translate/references/protocol.md): JSON lines in, JSON lines out | ✅ |
 
 Any pair works in either direction. A unit's source and target are files; chief picks each driver by extension.
@@ -227,11 +276,11 @@ Limits: one run per problem and arm, and one author wrote the problems, the orac
 
 ## What a pass proves
 
-A green gate means the translation gives the same answer as the original on every recorded case. It doesn't prove equivalence on inputs nobody recorded. Wide input specs, hand-picked edge cases, and `chief-optimize`'s deliberate-bug check narrow that gap; they don't close it. Code that reads clocks, randomness, the network, or files needs those passed in as arguments before chief can record it.
+A green gate means the translation gives the same answer as the original on every recorded case. It doesn't prove equivalence on inputs nobody recorded. Wide input specs, hand-picked edge cases, and `chief-optimize`'s deliberate-bug check narrow that gap; they don't close it. Code that reads clocks, randomness, the network, or files needs those passed in as arguments, or a world block, before chief can record it. An answer chief failed to capture, such as an object its driver can't encode, never counts as a match.
 
 ## Privacy
 
-chief makes no network calls and sends no telemetry. Recording, replay, and the gate run on your machine or your CI runner.
+chief makes no network calls and sends no telemetry. Recording, replay, and the gate run on your machine or your CI runner. Code chief runs to record or verify never sees your cloud credentials: chief strips `AWS_*`, `AZURE_*`, `GOOGLE_*`, `GCLOUD_*` and `CLOUDSDK_*` first, so a recording can't touch a live account.
 
 ## Docs
 
