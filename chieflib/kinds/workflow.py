@@ -36,8 +36,9 @@ def _shape(root: Path, cfg: dict, unit: dict, side: str) -> dict:
                 and all(isinstance(t, dict) and isinstance(t.get("upstream", []), list) for t in d.get("tasks", {}).values())
                 for d in dags.values()):
             why = f"{name}: shape.{side} `{cmd}` did not print a shape ({{\"dags\": {{...}}}})"
-    if why:
-        raise ChiefError(f"{why}\n{tail(proc.stderr)}\nfix: {FIX}")
+    if why:  # a crash is the command's own problem: its stderr says what, not the shape advice
+        fix = "make the command run here; its stderr above names what failed" if proc.returncode else FIX
+        raise ChiefError(f"{why}\n{tail(proc.stderr)}\nfix: {fix}")
     return shape
 
 

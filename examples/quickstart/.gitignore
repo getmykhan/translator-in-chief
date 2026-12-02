@@ -1,2 +1,4 @@
 .chief/local.json
 .chief/views/
+.chief/map.html
+crate/Cargo.lock

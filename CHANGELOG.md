@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.2] - 2026-12-01
+
+Upgrading from 0.4.1: nothing to change. `chief status` and `chief gate` may print new `warn:` lines for inputs not recorded yet, and `chief record` for calls a new recording drops. The gate still passes on both; 0.5 will not. `chief exempt --approve` now refuses when it finds no name to sign with.
+
+### Added
+- `chief status` and `chief gate` warn when a unit's inputs hold calls its recorded cases do not, as after `chief capture`, and name one. `chief record` clears it.
+- `chief record` warns when a new recording drops calls the last one held: a port that breaks on them would pass from then on.
+- `chief add` prints the driver guide when the target language has no bundled driver.
+- `chief init` adds `!/.chief/`, and the same line for the canonical dir, when `.gitignore` would hide them, as a `/*` rule does.
+- README: a "Without an agent" walkthrough, the pre-push hook install, `--agent` for `npx skills add`, a dependency step in the CI snippet, and the packages the polyglot example needs.
+
+### Changed
+- `chief gate` reports one problem per cause. An edited source gets only "changed since its cases were recorded". A source that cannot start gets "the source did not run" and the fix. An unchanged source that answers differently gets all three causes: an edited `cases.jsonl`, nondeterministic code, or a different environment.
+- `chief record` leaves `cases.jsonl` untouched when the answers did not change, so re-recording no longer rewrites `cases.jsonl` and `verified.json` with a new timing.
+- `chief plan` counts done units as done in its summary, the same as `status`, `why`, `next` and the map.
+- `chief exempt --approve` refuses without a git `user.name` or `$USER` instead of signing as "unknown".
+- Counts read "1 unit", "1 case", "1 problem".
+
+### Fixed
+- A workflow whose shape command crashes shows the command's stderr and "make the command run here" instead of advice about the shape JSON.
+- The JavaScript driver lists a CommonJS `module.exports = fn` file once, as `default`, instead of twice.
+- `chief capture` with a test command that is not installed says so (exit 127) instead of suggesting a PYTHONPATH problem.
+- The example `.gitignore` files cover `.chief/map.html`, and the quickstart's covers `crate/Cargo.lock`.
+
 ## [0.4.1] - 2026-12-01
 
 Upgrading from 0.4.0: nothing to change. `chief record` and `chief gate` may print new `warn:` lines for functions whose recorded cases all fail; the gate still passes on them, and 0.5 will not.
@@ -77,6 +101,7 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.4.2]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.2
 [0.4.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.1
 [0.4.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.0
 [0.3.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.3.0

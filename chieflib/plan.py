@@ -649,11 +649,13 @@ def build_plan(root: Path, cfg: dict, old: dict | None, graphify: str | None = N
     return plan
 
 
-def summary(plan: dict, wrote: bool = True) -> str:
+def summary(plan: dict, wrote: bool = True, live: dict | None = None) -> str:
+    """Counts by `live` status when given (done is never in plan.json), else by the plan's own."""
     units = plan["units"]
     counts: dict = {}
     for u in units:
-        counts[u["status"]] = counts.get(u["status"], 0) + 1
+        s = (live or {}).get(u["name"], u["status"])
+        counts[s] = counts.get(s, 0) + 1
     seen: dict = {}
     for u in units:
         for p in u["packages"]:

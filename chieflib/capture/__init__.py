@@ -45,9 +45,12 @@ def run_command(cmd: list, env: dict) -> int:
         raise ChiefError("nothing to run; usage: chief capture UNIT -- COMMAND...")
     proc = start_group(shlex.join(cmd), Path.cwd(), env, stream(sys.stdout), stream(sys.stderr), keep_cloud=True)
     try:
-        return proc.wait()
+        code = proc.wait()
     finally:
         kill_group(proc)
+    if code == 127:
+        print(f"chief capture: `{cmd[0]}` exited 127: command not found; install it or put it on PATH", file=sys.stderr)
+    return code
 
 
 def merge(path: Path, new: list, cap: int, key) -> tuple[int, int, int]:
@@ -82,7 +85,7 @@ def capture_module(root: Path, cfg: dict, unit: dict, cmd: list, tmp: Path) -> t
            "CHIEF_CAPTURE_SOURCES": entry}
     code = run_command(cmd, env)
     rows = read_jsonl(out)
-    if not rows:
+    if not rows and code != 127:
         print("chief capture: no calls recorded; if the tests do call this unit, check that the command did not reset "
               "PYTHONPATH, run python with -I or -S, or run inside another container", file=sys.stderr)
     return rows, code

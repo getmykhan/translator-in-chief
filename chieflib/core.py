@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-__version__ = "0.4.1"
+__version__ = "0.4.2"
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
 
@@ -380,6 +380,10 @@ def release_tmp(path: Path) -> None:
         print(f"chief: kept world dirs in {path}", file=sys.stderr)
     else:
         shutil.rmtree(path, ignore_errors=True)
+
+
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
 
 
 def tail(text: str, n: int = 15) -> str:

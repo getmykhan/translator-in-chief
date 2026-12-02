@@ -125,7 +125,8 @@ function listing(mod) {
   const functions = {};
   const classes = {};
   for (const [name, v] of Object.entries(mod)) {
-    if (typeof v !== 'function' || name.startsWith('_')) continue;
+    // a CommonJS `module.exports = fn` also shows up as 'module.exports', the same function as default
+    if (typeof v !== 'function' || name.startsWith('_') || name === 'module.exports') continue;
     if (!isClass(v)) {
       functions[name] = Array.from({ length: v.length }, (_, i) => ({ name: `arg${i}`, spec: 'TODO' }));
       continue;
