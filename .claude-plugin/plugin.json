@@ -1,6 +1,6 @@
 {
   "name": "translator-in-chief",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Every developer writes in their own language. Translator in Chief captures what their code does, translates it into one canonical language, and blocks the merge until the translation replays the recorded behavior.",
   "author": { "name": "getmykhan", "url": "https://github.com/getmykhan" },
   "homepage": "https://github.com/getmykhan/translator-in-chief",

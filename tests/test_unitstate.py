@@ -47,6 +47,16 @@ class UnitStateTest(Repo):
         self.assertEqual(out.returncode, 1)  # still red: a blocked unit is not migrated
         self.assertIn("FAIL a: blocked: needs Flask", out.stdout)
 
+    def test_gate_reports_a_blocked_unit_that_has_no_unit_dir(self):
+        root, cfg = self.repo({"py/a.py": "x = 1\n"})
+        self.replan(root, cfg)
+        plan.block_unit(root, "a", "needs Flask")
+        self.assertFalse(core.unit_dir(root, "a").exists())
+        problems = [p for p in gate.pending(root, cfg) if p.startswith("a:")]
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith("a: blocked: needs Flask"), problems[0])
+        self.assertEqual(self.chief(root, "gate").returncode, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

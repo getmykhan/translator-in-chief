@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.5.0] - 2026-12-02
+
+Upgrading: a port's driver now runs from the original code's folder. A custom language whose `driver` reaches its files with a relative path (`./chief_driver`, `cabal run`) needs `{cwd}` instead, as in the driver guides. A command, service or workflow unit with `target_cwd` set apart from `source_cwd` now fails the gate until both name the same folder. `chief gate` and `chief status` now fail a unit whose inputs hold calls its cases do not (0.4.2 printed a `warn:` line), and a unit whose every case of some function fails, and the new literal inputs count: run `chief record` on each unit they name. A source change that no recorded input shows now fails the gate too; add an input that shows it, or `chief record UNIT --same` for a refactor. Code in the source language outside `sources` now fails the gate: add its folder to `sources`, or have a person approve an exemption (`chief exempt 'bin/*' --why TEXT`, then `--approve`).
+
+### Changed
+- `chief init` writes only the canonical language's folder under `languages`, so chief's built-in build, test and driver commands keep their fixes. A config that still holds the Rust or Go driver an earlier `chief init` copied in loads today's driver; no edit needed.
+- When a source changes, `chief record` runs the version the last recording came from (found in git by its hash, in a symlinked copy of the repo so your files stay put) on the same inputs. If no input answers differently, a port that never picked up the change would still pass, so the gate fails until an input shows the change or `chief record UNIT --same` says the behavior did not change. With no such version in git, chief says so and skips the check.
+- `chief gate` checks source-language code across the whole repo, not only under `sources`. A file outside `sources` fails until a person approves an exemption, so narrowing `sources` no longer waives code nobody signed for. Tests and vendored code pass by chief's own rules, as in the plan, and files git ignores stay out.
+- `chief gate` fails on a unit the plan marks blocked even before it has a unit folder, the same as one that has one.
+- `chief gate` and `chief status` fail a unit with a function or command whose every recorded case fails: its success path never ran, so a port that breaks it would pass. Add an input that succeeds, or have a person approve skipping it (`chief exempt UNIT::FN`). 0.4.x printed a `warn:` line.
+- `chief gate` and `chief status` fail a unit whose inputs or specs hold calls its recorded cases do not, as after `chief capture` or a new number in the source. The plan, `next` and the agent's stop hook count it as not done.
+- `chief record` keeps the calls the last recording held and records them again against the current source, so coverage never shrinks by accident. Calls to a function the source no longer has go. 0.4.2 dropped the rest with a `warn:` line.
+- The original and its port run from the same folder, so code that reads the working directory or a relative path answers alike on both sides. Before, the port ran from its own language folder (`dest`), and a correct port could fail while a wrong one built to match that folder passed.
+- The built-in Rust and Go drivers build in the language folder and run from the original code's folder.
+
+### Removed
+- `world.clock`. libfaketime froze time only for programs that read it through the C library on Linux, so it missed Go, static binaries and macOS. A unit that still sets it fails the gate with the fix: pass the time in as an argument. The e2e image no longer installs faketime.
+
+### Added
+- `chief record --same`: the source changed but its behavior did not. `chief gate` names each unit recorded this way (`pass: UNIT (N cases; behavior declared unchanged with --same)`) until its source changes again, so a reviewer sees every one.
+- Integer arguments also try the width limits where ports break: 2^31, 2^32, 2^53, 2^63 and 2^64, one below and one above, either sign, kept inside each spec. A Rust or Go port that overflows where Python does not, or a JS source that loses precision past 2^53, now shows up when the spec's range reaches that far.
+- `chief record --drop` discards recorded calls the inputs no longer hold.
+- Inputs from the source's own literals. chief tries each number written in a module's source, one below and one above, and its short quoted strings, crossed across each function's arguments and kept inside each spec (up to 200 calls per function). A port that gets a threshold like `weight > 1000` wrong now fails on 999, 1000 or 1001. `"count": 0` turns these off along with the random calls. Re-record to pick them up: `chief status` lists the units with new inputs.
+- `chief add` widens each number range it writes to reach the largest number in the source, plus one, so recorded cases cross every threshold the code names.
+- `{cwd}` in a language's `driver` command: the language's own folder.
+- `chief gate` fails a command, service or workflow unit whose `target_cwd` differs from its `source_cwd`, and names the fix.
+
 ## [0.4.2] - 2026-12-01
 
 Upgrading from 0.4.1: nothing to change. `chief status` and `chief gate` may print new `warn:` lines for inputs not recorded yet, and `chief record` for calls a new recording drops. The gate still passes on both; 0.5 will not. `chief exempt --approve` now refuses when it finds no name to sign with.
@@ -101,6 +130,7 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.5.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.5.0
 [0.4.2]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.2
 [0.4.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.1
 [0.4.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.0

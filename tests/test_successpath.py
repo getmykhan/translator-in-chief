@@ -1,4 +1,5 @@
-"""A function or command whose every recorded case fails never runs its success path: chief warns about it."""
+"""A function or command whose every recorded case fails never runs its success path, so a port that breaks it
+would pass: the gate fails until an input succeeds or a person approves skipping it."""
 from __future__ import annotations
 
 import json
@@ -42,16 +43,35 @@ class SuccessPathTest(Repo):
         self.assertIn("every case fails", f_line)
         self.assertNotIn("every case fails", next(line for line in out.stdout.splitlines() if line.strip().startswith("g:")))
 
+    def test_status_fails_until_a_case_succeeds(self):
+        root, cfg = self.repo({"py/a.py": RAISES})
+        self.unit(root)
+        self.assertEqual(self.chief(root, "record", "a").returncode, 0)
+        out = self.chief(root, "status")
+        self.assertEqual(out.returncode, 1, out.stdout)
+        self.assertIn("pending: a: every recorded case of f fails", out.stdout)
+        self.assertIn("chief exempt a::f", out.stdout)
+
+    def test_an_approved_skip_clears_it(self):
+        root, cfg = self.repo({"py/a.py": RAISES})
+        self.unit(root)
+        self.assertEqual(self.chief(root, "record", "a").returncode, 0)
+        path = core.unit_dir(root, "a") / "unit.json"
+        unit = json.loads(path.read_text())
+        unit["skip"] = {"f": {"why": "raises by design", "approved_by": "Dana", "approved_on": "2026-12-01"}}
+        path.write_text(json.dumps(unit))
+        self.assertNotIn("every recorded case", self.chief(root, "status").stdout)
+
     @unittest.skipUnless(shutil.which("node"), "node not installed")
-    def test_gate_warns_and_still_passes(self):
+    def test_gate_fails_until_a_case_succeeds(self):
         root, cfg = self.repo({"py/a.py": RAISES, "js/a.js": "export function f(x) { throw new Error(String(x)); }\n"
                                                               "export function g(x) { return x + 1; }\n"})
         self.unit(root)
         self.assertEqual(self.chief(root, "record", "a").returncode, 0)
+        self.assertEqual(self.chief(root, "verify", "a").returncode, 0)
         out = self.chief(root, "gate")
-        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-        self.assertIn("warn: a: every recorded case of f fails", out.stdout)
-
+        self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
+        self.assertIn("FAIL a: every recorded case of f fails", out.stdout)
 
 if __name__ == "__main__":
     unittest.main()

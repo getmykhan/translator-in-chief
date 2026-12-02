@@ -36,7 +36,7 @@ Make a repo a Translator in Chief repo: one canonical language that ships, any n
      ```yaml
      repos:
        - repo: https://github.com/getmykhan/translator-in-chief
-         rev: v0.4.2
+         rev: v0.5.0
          hooks: [{ id: chief-status }]
      ```
 8. **CI image for heavy stacks.** Spark, Airflow and torch units run in the image built from `docker/e2e.Dockerfile`; use it as the CI job's container.
@@ -47,8 +47,8 @@ Make a repo a Translator in Chief repo: one canonical language that ships, any n
 | Key | Meaning |
 |---|---|
 | `canonical` | language every unit ends up in |
-| `sources` | directories whose non-canonical files must be translated or exempted |
+| `sources` | directories `chief plan` groups into units. The gate checks source-language code in the whole repo: a file outside `sources` fails until a person approves an exemption, so leaving a folder out never waives it |
 | `exempt` | glob → `{"why", "approved_by", "approved_on"}`; matching files may stay in their language. A bare reason string is a proposal and keeps the gate red |
-| `languages.<name>` | `ext` list, `driver` command, optional `build`, `test`, `cwd`; `{file}`, `{unit}`, `{root}`, `{chief}` are filled in |
+| `languages.<name>` | `ext` list, `driver` command, optional `build`, `test`, `cwd`; `{file}`, `{unit}`, `{root}`, `{chief}`, `{cwd}` (the language's folder) are filled in; the driver runs from the original code's folder |
 | `block_stop` | `false` stops the Claude Code Stop hook from holding a session open while the gate is red (default `true`) |
 | `timeout` | seconds per build or driver run (default 600) |

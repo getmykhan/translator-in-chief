@@ -19,13 +19,11 @@ ARG RUST_TOOLCHAIN
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      build-essential pkg-config git sqlite3 postgresql-client faketime \
+      build-essential pkg-config git sqlite3 postgresql-client \
       default-jre-headless curl ca-certificates \
  && ln -s "$(dirname "$(dirname "$(readlink -f /usr/bin/java)")")" /usr/lib/jvm/chief-java \
- && ln -s "$(find /usr/lib -name libfaketime.so.1 -path '*faketime*' | head -n1)" /usr/local/lib/libfaketime.so.1 \
  && rm -rf /var/lib/apt/lists/*
-ENV JAVA_HOME=/usr/lib/jvm/chief-java \
-    CHIEF_LIBFAKETIME=/usr/local/lib/libfaketime.so.1
+ENV JAVA_HOME=/usr/lib/jvm/chief-java
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules

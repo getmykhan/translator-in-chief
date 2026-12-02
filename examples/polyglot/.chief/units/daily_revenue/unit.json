@@ -46,9 +46,9 @@
   ],
   "run": {
     "source": "python3 jobs/daily_revenue.py --in {in}/orders.csv --out {out}/daily",
-    "target": "cargo run -q --release --bin daily_revenue -- --in {in}/orders.csv --out {out}/daily",
+    "target": "cargo run -q --release --manifest-path dest/Cargo.toml --bin daily_revenue -- --in {in}/orders.csv --out {out}/daily",
     "source_cwd": ".",
-    "target_cwd": "dest",
+    "target_cwd": ".",
     "timeout": 300
   },
   "outputs": {

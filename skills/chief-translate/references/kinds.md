@@ -19,8 +19,8 @@ A CLI, batch script or data job (PySpark included). Args, stdin and input files 
 ```json
 {"kind": "command", "sources": ["jobs/revenue.py"], "target": "dest/src/bin/revenue.rs",
  "run": {"source": "python3 jobs/revenue.py --in {in} --out {out}",
-         "target": "cargo run -q --release --bin revenue -- --in {in} --out {out}",
-         "source_cwd": ".", "target_cwd": "dest", "timeout": 300},
+         "target": "cargo run -q --release --manifest-path dest/Cargo.toml --bin revenue -- --in {in} --out {out}",
+         "source_cwd": ".", "target_cwd": ".", "timeout": 300},
  "outputs": {"stdout": "text", "files": ["*.txt"],
              "tables": {"daily": {"path": "daily", "format": "csv", "header": true}}},
  "api": {"args": [{"enum": ["--fast", "--slow"]}],
@@ -50,8 +50,8 @@ An HTTP server. A case is a session of requests against one fresh server and one
 ```json
 {"kind": "service", "sources": ["services/orders/**/*.py"], "target": "dest/src/bin/orders_api.rs",
  "run": {"source": "python3 services/orders/app.py --port {port}",
-         "target": "cargo run -q --release --bin orders_api -- --port {port}",
-         "source_cwd": ".", "target_cwd": "dest", "ready": "/health", "startup_timeout": 60},
+         "target": "cargo run -q --release --manifest-path dest/Cargo.toml --bin orders_api -- --port {port}",
+         "source_cwd": ".", "target_cwd": ".", "ready": "/health", "startup_timeout": 60},
  "api": {"POST /orders": {"json": {"record": {"price": {"float": [0, 100]}, "qty": {"int": [1, 5]}}}},
          "GET /orders/{id}": {"path": {"id": {"int": [1, 5]}}}},
  "random": {"seed": 1, "count": 30, "ops": [1, 6]},
@@ -77,8 +77,8 @@ An orchestration DAG (Airflow first). Chief compares the DAG's shape between sou
 ```json
 {"kind": "workflow", "sources": ["dags/nightly.py"], "target": "dest/src/bin/nightly.rs",
  "shape": {"source": "python3 {chief}/drivers/airflow_shape.py dags/nightly.py",
-           "target": "cargo run -q --release --bin nightly -- --chief-shape",
-           "source_cwd": ".", "target_cwd": "dest", "timeout": 600},
+           "target": "cargo run -q --release --manifest-path dest/Cargo.toml --bin nightly -- --chief-shape",
+           "source_cwd": ".", "target_cwd": ".", "timeout": 600},
  "tasks": {"extract": "extract_orders", "revenue": "daily_revenue"},
  "compare": {"ignore": ["ok.dags.*.tasks.*.kind"]}}
 ```

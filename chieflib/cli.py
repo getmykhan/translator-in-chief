@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from chieflib.core import (
@@ -25,7 +26,9 @@ from chieflib.core import (
     pattern_files,
     patterns,
     plural,
+    recorded_version,
     run_shell,
+    shadow_tree,
     side_hash,
     tail,
     todo_markers,
@@ -38,6 +41,7 @@ from chieflib.graph import impact, live_status, lock_ecosystem, render_map, unde
 from chieflib.hooks import cmd_hook
 from chieflib.kinds import get_kind
 from chieflib.plan import apply_plan, block_unit, build_plan, next_unit, progress, summary
+from chieflib.specs import stretch
 from chieflib.values import diff, report_mismatches, same_answer, short
 
 
@@ -73,7 +77,7 @@ def cmd_init(root: Path, args) -> int:
         raise ChiefError(f"unknown language {args.canonical!r}; pick one of {', '.join(LANGUAGES)} or edit config.json")
     cfg = {"version": 1, "canonical": args.canonical, "sources": args.sources, "exempt": {}, "people": {}}
     if args.canonical_dir != ".":
-        cfg["languages"] = {args.canonical: {**LANGUAGES[args.canonical], "cwd": args.canonical_dir}}
+        cfg["languages"] = {args.canonical: {"cwd": args.canonical_dir}}  # the built-in commands stay chief's to fix
     cfg_path.parent.mkdir(parents=True)
     cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
     ignore = root / ".gitignore"
@@ -101,6 +105,7 @@ def cmd_add(root: Path, cfg: dict, args) -> int:
     if udir.exists():
         raise ChiefError(f"unit {name!r} already exists")
     api = api_from_list(list_api(root, cfg, source, unit=name) or {"functions": {}, "classes": {}})
+    api = stretch(api, [source.read_text(errors="replace")])
     unit = {"source": rel, "target": args.target, "api": api, "random": {"seed": 1, "count": 200}}
     udir.mkdir(parents=True)
     (udir / "unit.json").write_text(json.dumps(unit, indent=2, ensure_ascii=False) + "\n")
@@ -137,6 +142,25 @@ STARTUP_FIX = {"chief:startup": "check run.source starts the server on {port}",
                "chief:exec": "check the command in run.source exists in source_cwd"}
 
 
+UNSHOWN = ("no recorded input answers differently from the version recorded before, so a port that never picked up "
+           "the change would still pass")
+
+
+def shown_change(root: Path, cfg: dict, unit: dict, since: str, calls: list, results: list) -> list | None:
+    """Calls the source version with hash `since` answers differently from the source now; None when git lacks it."""
+    old = recorded_version(root, unit, since)
+    if old is None:
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            before, _ = get_kind(unit).run(shadow_tree(root, old, Path(tmp) / "repo"), cfg, unit, "source", calls)
+        except ChiefError as e:
+            print(f"chief: the version recorded before did not run here ({tail(str(e), 1)}); skipping the change check")
+            return None
+    cmp = unit.get("compare", {})
+    return [c for c, a, b in zip(calls, before, results) if not same_answer(c, a, b, cmp)]
+
+
 def cmd_record(root: Path, cfg: dict, args) -> int:
     if getattr(args, "repeat", None) is not None and args.repeat < 1:
         raise ChiefError(f"--repeat must be at least 1 (got {args.repeat})")
@@ -147,9 +171,19 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
         raise ChiefError(f"{args.unit}: unit.json still has TODO markers at {', '.join(todo)}; "
                          f"fill them in (see references/kinds.md), then run chief record {args.unit}")
     calls = kind.calls(root, cfg, unit)
+    old_header, old = load_cases(root, args.unit)
+    now = {json.dumps(c, sort_keys=True) for c in calls}
+    gone = [c["call"] for c in old if json.dumps(c["call"], sort_keys=True) not in now]
+    fresh = len(calls)
+    calls = calls + ([] if getattr(args, "drop", False) else gone)  # coverage never shrinks unless someone asks
     if not calls:
         raise ChiefError("nothing to record: add inputs.jsonl lines or api specs")
     results, elapsed = kind.run(root, cfg, unit, "source", calls)
+    # a kept call to a function the source no longer has answers chief:missing; nothing is left to check there
+    keep = [i < fresh or not str(r.get("err", "")).startswith("chief:missing") for i, r in enumerate(results)]
+    calls = [c for c, k in zip(calls, keep) if k]
+    results = [r for r, k in zip(results, keep) if k]
+    kept = calls[fresh:]
     for c, r in zip(calls, results):
         fix = STARTUP_FIX.get(r.get("err"))
         if fix:
@@ -168,17 +202,33 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
             raise ChiefError("\n".join(lines))
     src = label_of(unit, "source")
     header = {"$chief": {"version": 1, "source": src, "source_sha256": side_hash(root, unit, "source"), "elapsed_ns": elapsed}}
+    since = old_header.get("unshown") or old_header.get("source_sha256")
+    if old_header.get("same") and old_header.get("source_sha256") == header["$chief"]["source_sha256"]:
+        header["$chief"]["same"] = old_header["same"]  # the gate names it until the source changes again
+    if old and since and since != header["$chief"]["source_sha256"]:  # the source changed: does an input show it?
+        shown = shown_change(root, cfg, unit, since, calls, results)
+        if shown is None:
+            print(f"chief: the version of {src} the last recording came from is not in git, so chief cannot check that "
+                  "an input shows the change; commit the source together with its cases")
+        elif shown:
+            print(f"chief: {plural(len(shown), 'input')} answer{'s' if len(shown) == 1 else ''} differently from the "
+                  f"version recorded before, e.g. {kind.describe(shown[0])}")
+        elif getattr(args, "same", False):
+            header["$chief"]["same"] = since
+            print("chief: no input answers differently from the version recorded before; recorded as the same behavior, "
+                  "and `chief gate` says so until the source changes again")
+        else:
+            header["$chief"]["unshown"] = since
+            print(f"chief: {src} changed, but {UNSHOWN}; add an input that shows the change and record again, or pass "
+                  "--same if the behavior did not change")
     own = {f.relative_to(root).as_posix() for pat in patterns(unit, "source", assets=False) for f in pattern_files(root, pat)}
     deps = upstream(root, own)
     if deps:  # files this unit imports through the plan graph: editing one makes these cases stale
         header["$chief"]["upstream"] = deps
     cases = [{"call": c, "expect": r} for c, r in zip(calls, results)]
-    old_header, old = load_cases(root, args.unit)
     timeless = lambda h: {**h, "elapsed_ns": None}  # noqa: E731
     if old != cases or timeless(old_header) != timeless(header["$chief"]):  # same answers: keep the file byte for byte
         write_jsonl(unit_dir(root, args.unit) / "cases.jsonl", [header] + cases)
-    now = {json.dumps(c, sort_keys=True) for c in calls}
-    gone = [c["call"] for c in old if json.dumps(c["call"], sort_keys=True) not in now]
     stats: dict = {}
     for c, r in zip(calls, results):
         s = stats.setdefault(kind.name_of(c), {"n": 0, "err": 0, "outs": set()})
@@ -197,9 +247,11 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
     missing = kind.coverage(root, cfg, unit, cases)
     if missing:
         print(f"warning: no cases for {', '.join(missing)}; `chief gate` will fail until they have some")
-    if gone:  # a warning in 0.4.x: failing on it could turn a green gate red
-        print(f"warn: {args.unit}: this recording drops {len(gone)} of {plural(len(old), 'recorded call')}, e.g. "
-              f"{kind.describe(gone[0])}; a port that breaks on them now passes. Keep them in the inputs unless they are wrong")
+    if kept:
+        print(f"chief: kept {plural(len(kept), 'recorded call')} the inputs no longer hold, e.g. {kind.describe(kept[0])}; "
+              f"`chief record {args.unit} --drop` discards them")
+    elif gone and getattr(args, "drop", False):
+        print(f"chief: dropped {plural(len(gone), 'recorded call')} the inputs no longer hold, e.g. {kind.describe(gone[0])}")
     return 0
 
 
@@ -228,27 +280,6 @@ def cmd_verify(root: Path, cfg: dict, args) -> int:
     return 0
 
 
-def unrecorded(root: Path, cfg: dict, units: dict) -> list:
-    """Units whose inputs hold calls their recorded cases do not, e.g. after `chief capture`. A warning in 0.4.x:
-    failing on it could turn a green gate red."""
-    out = []
-    for name, u in units.items():
-        _, cases = load_cases(root, name)
-        if not cases or todo_markers(u):
-            continue  # pending() reports both
-        kind = get_kind(u)
-        try:
-            calls = kind.calls(root, cfg, u)
-        except ChiefError:
-            continue
-        have = {json.dumps(c["call"], sort_keys=True) for c in cases}
-        new = [c for c in calls if json.dumps(c, sort_keys=True) not in have]
-        if new:
-            out.append(f"{name}: {plural(len(new), 'input')} not recorded yet, e.g. {kind.describe(new[0])}; "
-                       f"run `chief record {name}`")
-    return out
-
-
 def cmd_status(root: Path, cfg: dict, args) -> int:
     units = all_units(root)
     for name, u in units.items():
@@ -257,8 +288,6 @@ def cmd_status(root: Path, cfg: dict, args) -> int:
     problems = pending(root, cfg)
     for p in problems:
         print(f"  pending: {p}")
-    for w in unrecorded(root, cfg, units):
-        print(f"  warn: {w}")
     plan = load_plan(root)
     if plan:
         print(progress(root, cfg, plan))
@@ -307,11 +336,9 @@ def cmd_gate(root: Path, cfg: dict, args) -> int:
             if bad:
                 fails.append(report_mismatches(bad, len(cases), f"{name}: {dst}", 5, kind.describe, kind.name_of, cmp))
             else:
-                print(f"  pass: {name} ({plural(len(cases), 'case')}" + (f"; skips {', '.join(skip)})" if skip else ")"))
-                thin = never_succeed(kind, cases)
-                if thin:  # a warning for now: failing on it could turn a green gate red
-                    print(f"  warn: {name}: every recorded case of {', '.join(thin)} fails, so the success path never "
-                          f"ran and a port that breaks it still passes; add an input that succeeds, then `chief record {name}`")
+                notes = [plural(len(cases), "case")] + ([f"skips {', '.join(skip)}"] if skip else []) \
+                    + (["behavior declared unchanged with --same"] if header.get("same") else [])
+                print(f"  pass: {name} ({'; '.join(notes)})")
         except ChiefError as e:
             fails.append(f"{name}: {e}")
     lang = cfg["languages"][cfg["canonical"]]
@@ -322,8 +349,6 @@ def cmd_gate(root: Path, cfg: dict, args) -> int:
             fails.append(f"{cfg['canonical']} tests failed: {lang['test']}\n{tail(proc.stderr + proc.stdout)}")
     for f in fails:
         print(f"  FAIL {f}")
-    for w in unrecorded(root, cfg, units):
-        print(f"  warn: {w}")
     plan = load_plan(root)
     if plan:
         print(progress(root, cfg, plan))
@@ -536,6 +561,10 @@ def main(argv=None) -> int:
     s = sub.add_parser("record", help="run the source on every input and store the answers as cases")
     s.add_argument("unit")
     s.add_argument("--repeat", type=int, metavar="N", help="runs that must agree (default 2 for module units, 1 otherwise)")
+    s.add_argument("--same", action="store_true",
+                   help="the source changed but its behavior did not: record without an input that shows a difference")
+    s.add_argument("--drop", action="store_true",
+                   help="discard recorded calls the inputs no longer hold (kept and re-recorded by default)")
     s = sub.add_parser("verify", help="build the canonical code and replay a unit's cases against it")
     s.add_argument("unit")
     s.add_argument("--impl", help="replay against another file instead, e.g. a view in your language")

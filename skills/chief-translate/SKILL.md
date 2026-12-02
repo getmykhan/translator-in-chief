@@ -16,7 +16,7 @@ Bring a module into the canonical language and prove it behaves the same. The pr
 3. **Capture intent.** Read the source closely, then:
    - Replace every `TODO` in `unit.json` with an input spec covering what callers can pass, edges included (spec reference below).
    - Write `inputs.jsonl` next to it: hand-picked calls that hit every branch, every error path, boundaries, empty values, negative numbers, and non-ASCII text. For classes, write realistic call sequences; a short script that prints them is fine.
-4. **Record.** `chief record billing`. Read the summary. A function whose cases all give the same answer cannot catch a wrong translation: add inputs and record again. A function whose cases all fail never ran its success path, often because setup the code needs never happened while recording: make it succeed on some inputs (set up its state, add a world, pass the dependency in) and record again. `chief gate` repeats this as a `warn:` line.
+4. **Record.** `chief record billing`. Read the summary. A function whose cases all give the same answer cannot catch a wrong translation: add inputs and record again. A function whose cases all fail never ran its success path, often because setup the code needs never happened while recording: make it succeed on some inputs (set up its state, add a world, pass the dependency in) and record again. `chief gate` fails until one succeeds. If the function never succeeds by design, propose `chief exempt UNIT::FN --why TEXT` for a person to approve.
 5. **Translate.** Write idiomatic canonical code with the same behavior. Check [references/traps.md](references/traps.md) for the language pair before you start.
 6. **Write the driver** for the canonical language so `chief` can call your code. Rust: [references/rust-driver.md](references/rust-driver.md). Any other language: [references/protocol.md](references/protocol.md).
 7. **Verify and iterate.** `chief verify billing`. Every mismatch is a behavior your code gets wrong. Fix the translation, not the cases.
@@ -25,6 +25,8 @@ Bring a module into the canonical language and prove it behaves the same. The pr
 ## Rules
 
 - Never edit `cases.jsonl`. Only `chief record` writes it, and `chief gate` re-runs the source to catch hand edits.
+- `chief record` keeps the calls an earlier recording held and records them again against the current source. Pass `--drop` only when those inputs are wrong, and say so in the commit: a port that breaks on them passes from then on.
+- When the source changed, `chief record` runs the version the last recording came from (git keeps it) on the same inputs. If no input answers differently, the gate stays red: add an input that shows the change and record again. Pass `--same` only when the change keeps behavior (a refactor, a speedup) and say so in the commit; `chief gate` names every unit recorded that way so the reviewer can check.
 - When the source changes, record again before you touch the translation.
 - When the canonical language cannot represent a behavior (a lone UTF-16 surrogate in a Rust `String`, say), stop and tell the developer. Offer the fixes in this order: change the source; declare the difference in `unit.json` (`"compare": {"lone_surrogates": "replace"}` compares each lone surrogate as U+FFFD, the way `String::from_utf16_lossy` writes it, and keeps every other input checked); or narrow the input spec and write the reason under `"notes"`. Never paper over it in the driver.
 - Training code (torch, sklearn) stays native; `chief plan` exempts it. Inference ports ([ml-inference](references/frameworks/ml-inference.md)). Otherwise library-bound code usually stays native. Propose it with `chief exempt FILE --why "reason"` and ask the developer; only a person approves an exemption (`chief exempt FILE --approve`).
@@ -33,7 +35,7 @@ Bring a module into the canonical language and prove it behaves the same. The pr
 ## References
 
 - [references/kinds.md](references/kinds.md): command, service and workflow units, their `unit.json` and their answers.
-- [references/world.md](references/world.md): the per-case `world` block (SQLite, Postgres, files, HTTP fakes, env, clock).
+- [references/world.md](references/world.md): the per-case `world` block (SQLite, Postgres, files, HTTP fakes, env).
 - [references/drivers/README.md](references/drivers/README.md): drivers for languages other than Rust.
 - Framework guides: [web](references/frameworks/web.md), [databases](references/frameworks/databases.md), [dataframes](references/frameworks/dataframes.md), [airflow](references/frameworks/airflow.md), [ml-inference](references/frameworks/ml-inference.md).
 - [chieflib/packages.json](../../chieflib/packages.json): source package to destination package, per canonical language (`crate` and `features` for Rust, `module` for Go, or a `note`). Add a row for a package the plan reports with `dest: null`.
@@ -49,7 +51,7 @@ Bring a module into the canonical language and prove it behaves the same. The pr
 | `{"record": {"qty": SPEC}}` / `{"dict": SPEC, "max": 5}` | objects with fixed / random keys |
 | `{"enum": [values]}` / `{"oneof": [SPECS]}` / `{"optional": SPEC}` / `{"const": v}` | choices |
 
-A function entry is `{"args": [SPEC, ...]}`. A class entry is `{"new": [SPEC, ...], "methods": {"name": [SPEC, ...]}, "ops": [min, max]}`. `"count"` overrides the per-function case count (default 200, set under `"random"`). Add `"compare": {"rel_tol": 1e-9}` to a unit only when the source's float results are inexact by design. Inside `"compare"`, `"strict_numbers": true` makes `2` and `2.0` differ.
+A function entry is `{"args": [SPEC, ...]}`. A class entry is `{"new": [SPEC, ...], "methods": {"name": [SPEC, ...]}, "ops": [min, max]}`. `"count"` overrides the per-function case count (default 200, set under `"random"`). On top of those, chief tries the numbers written in the source (each one, one below and one above) and its short quoted strings, crossed across a function's arguments and kept inside each spec; `"count": 0` turns these off too. `chief add` widens number ranges to reach the largest number in the source, so narrow a range only when the code cannot take values past it. Add `"compare": {"rel_tol": 1e-9}` to a unit only when the source's float results are inexact by design. Inside `"compare"`, `"strict_numbers": true` makes `2` and `2.0` differ.
 
 ## Done means
 

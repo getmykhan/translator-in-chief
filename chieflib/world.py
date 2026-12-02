@@ -1,4 +1,4 @@
-"""The per-case world: SQLite, files, fake HTTP upstreams, env and a frozen clock, plus its snapshot."""
+"""The per-case world: SQLite, files, fake HTTP upstreams and env, plus its snapshot."""
 from __future__ import annotations
 
 import base64
@@ -13,19 +13,12 @@ import subprocess
 import sys
 import threading
 import uuid
-from datetime import timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit, urlunsplit
 
-from chieflib.core import ChiefError
-from chieflib.values import _parse
+from chieflib.core import CLOCK_GONE, ChiefError
 
-LIBFAKETIME = [
-    "/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1",
-    "/usr/lib/aarch64-linux-gnu/faketime/libfaketime.so.1",
-    "/usr/lib/faketime/libfaketime.so.1",
-]
 HTTP_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
 PREFIX = re.compile(r"^/c(\d+)(/.*)?$")
 PSQL_TIMEOUT = 60
@@ -51,20 +44,6 @@ def read_body(headers, rfile) -> bytes:
 
 def _qi(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
-
-
-def find_libfaketime() -> str | None:
-    found = os.environ.get("CHIEF_LIBFAKETIME")
-    if found and Path(found).is_file():
-        return found
-    return next((p for p in LIBFAKETIME if Path(p).is_file()), None)
-
-
-def _faketime(iso: str) -> str:
-    t = _parse(iso)
-    if t.tzinfo is None:
-        t = t.replace(tzinfo=timezone.utc)
-    return t.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
 class Upstream:
@@ -213,9 +192,8 @@ class World:
 
     def case(self, i: int) -> dict:
         spec, env = self.spec, {}
-        if "clock" in spec and not find_libfaketime():
-            raise ChiefError(f"{self.name}: clock needs libfaketime (Linux): run chief in the e2e image (docker/e2e.Dockerfile), "
-                             "or pass the time in as an argument")
+        if "clock" in spec:
+            raise ChiefError(f"{self.name}: {CLOCK_GONE}")
         try:
             self._dir(i).mkdir(parents=True, exist_ok=True)
         except OSError as e:
@@ -255,9 +233,6 @@ class World:
         for name, up in self.upstreams.items():
             env[name] = f"http://127.0.0.1:{up.port}/c{i}"
         env.update(spec.get("env", {}))
-        if "clock" in spec:
-            env.update(FAKETIME=_faketime(spec["clock"]), FAKETIME_DONT_FAKE_MONOTONIC="1", TZ="UTC",
-                       LD_PRELOAD=find_libfaketime())
         return env
 
     def snapshot(self, i: int) -> dict:

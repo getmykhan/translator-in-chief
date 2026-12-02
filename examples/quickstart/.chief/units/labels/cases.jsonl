@@ -1,4 +1,4 @@
-{"$chief": {"elapsed_ns": 822954, "source": "ts/labels.ts", "source_sha256": "ac80dd5908cc3186c237eeb7f1c490db80fe155fdff460dc44d6279755865631", "version": 1}}
+{"$chief": {"elapsed_ns": 1594706, "source": "ts/labels.ts", "source_sha256": "ac80dd5908cc3186c237eeb7f1c490db80fe155fdff460dc44d6279755865631", "version": 1}}
 {"call": {"args": [250], "fn": "formatKg"}, "expect": {"ok": "0.3 kg"}}
 {"call": {"args": [750], "fn": "formatKg"}, "expect": {"ok": "0.8 kg"}}
 {"call": {"args": [1250], "fn": "formatKg"}, "expect": {"ok": "1.3 kg"}}
@@ -170,6 +170,41 @@
 {"call": {"args": [65557.94], "fn": "formatKg"}, "expect": {"ok": "65.6 kg"}}
 {"call": {"args": [391308.09], "fn": "formatKg"}, "expect": {"ok": "391.3 kg"}}
 {"call": {"args": [61093.5], "fn": "formatKg"}, "expect": {"ok": "61.1 kg"}}
+{"call": {"args": [-1001.0], "fn": "formatKg"}, "expect": {"ok": "-1.0 kg"}}
+{"call": {"args": [-1000.5], "fn": "formatKg"}, "expect": {"ok": "-1.0 kg"}}
+{"call": {"args": [-1000.0], "fn": "formatKg"}, "expect": {"ok": "-1.0 kg"}}
+{"call": {"args": [-999.5], "fn": "formatKg"}, "expect": {"ok": "-1.0 kg"}}
+{"call": {"args": [-999.0], "fn": "formatKg"}, "expect": {"ok": "-1.0 kg"}}
+{"call": {"args": [-25.0], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-24.5], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-24.0], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-23.5], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-23.0], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-10.0], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-9.5], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-9.0], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-8.5], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-8.0], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-2.0], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-1.5], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [-1.0], "fn": "formatKg"}, "expect": {"ok": "-0.0 kg"}}
+{"call": {"args": [1.5], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [2.0], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [8.0], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [8.5], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [9.0], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [9.5], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [10.0], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [23.0], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [23.5], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [24.0], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [24.5], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [25.0], "fn": "formatKg"}, "expect": {"ok": "0.0 kg"}}
+{"call": {"args": [999.0], "fn": "formatKg"}, "expect": {"ok": "1.0 kg"}}
+{"call": {"args": [999.5], "fn": "formatKg"}, "expect": {"ok": "1.0 kg"}}
+{"call": {"args": [1000.0], "fn": "formatKg"}, "expect": {"ok": "1.0 kg"}}
+{"call": {"args": [1000.5], "fn": "formatKg"}, "expect": {"ok": "1.0 kg"}}
+{"call": {"args": [1001.0], "fn": "formatKg"}, "expect": {"ok": "1.0 kg"}}
 {"call": {"args": ["mm\u00e9\n\nb\u3000\u0131b. b .", 0.0], "fn": "labelLine"}, "expect": {"ok": "MM\u00c9 B IB. B ............    0.0 kg"}}
 {"call": {"args": ["Y\t \u4e2d\u00a0mm m\tam\u4e2dc\u0131ob\t .\u0131Xm \ufb01a \nm\u4e2d\nmb\u00e9\u0130.", 26134.8], "fn": "labelLine"}, "expect": {"ok": "Y \u4e2d MM M AM\u4e2dCIOB .IXM FI   26.1 kg"}}
 {"call": {"args": ["\n\u00a0\u00dfao\u4e2dX a\u0131XY\tm\t\u00e9b\u0130", 58814.8], "fn": "labelLine"}, "expect": {"ok": "SSAO\u4e2dX AIXY M \u00c9B\u0130.......   58.8 kg"}}
@@ -370,3 +405,60 @@
 {"call": {"args": ["X\u0130d\t--\u00a0e o\u00dfY\u0130.a e  \u0131\u3000\t.dZY", 21065.30023636447], "fn": "labelLine"}, "expect": {"ok": "X\u0130D -- E OSSY\u0130.A E I .DZ   21.1 kg"}}
 {"call": {"args": ["oo\u00df\t", 79660.72565132554], "fn": "labelLine"}, "expect": {"ok": "OOSS....................   79.7 kg"}}
 {"call": {"args": ["  m\u00a0\u3000.\u00dfo \u0131\u00e9 m  Ym\u0130m- ", 176.66497882423693], "fn": "labelLine"}, "expect": {"ok": "M .SSO I\u00c9 M YM\u0130M-.......    0.2 kg"}}
+{"call": {"args": [" ", 0.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 0.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 0.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 0.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 1.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 1.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 1.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 1.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 1.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 2.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 2.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 2.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 8.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 8.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 8.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 8.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 8.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 8.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 9.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 9.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 9.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 9.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 9.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 9.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 10.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 10.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 10.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 23.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 23.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 23.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 23.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 23.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 23.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 24.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 24.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 24.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 24.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 24.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 24.5], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 25.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [" ", 25.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": [".", 25.0], "fn": "labelLine"}, "expect": {"ok": "........................    0.0 kg"}}
+{"call": {"args": ["", 999.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [" ", 999.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [".", 999.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": ["", 999.5], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [" ", 999.5], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [".", 999.5], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": ["", 1000.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [" ", 1000.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [".", 1000.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": ["", 1000.5], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [" ", 1000.5], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [".", 1000.5], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": ["", 1001.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [" ", 1001.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}
+{"call": {"args": [".", 1001.0], "fn": "labelLine"}, "expect": {"ok": "........................    1.0 kg"}}

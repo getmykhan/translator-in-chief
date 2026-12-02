@@ -43,17 +43,17 @@ Your code will hit edge cases chief can't port by itself. Chief catches them and
 2. Your agent makes the fix and runs chief again, the same loop as a failing test.
 3. A person signs off only on code that stays in its original language.
 
-If a wrong port passes the gate, chief has a bug, so report it. One gap is known: when every recorded case of a function fails, its success path never ran, and a port can break that path and still pass. `chief record` and `chief gate` print a `warn:` line for it, and 0.5 turns the gate red on it.
+If a wrong port passes the gate, chief has a bug, so report it. When every recorded case of a function fails, its success path never ran, so the gate fails until an input succeeds or a person approves skipping that function.
 
 ## Status
 
-Chief is at 0.4, and it's early. Here is what it has been tested on:
+Chief is at 0.5, and it's early. Here is what it has been tested on:
 
 - **In CI on every push:** the quickstart, and `examples/polyglot`, six teams landing in one Rust crate. An end-to-end test changes one source per unit kind and expects the gate to fail on that unit and on everything that depends on it.
 - **The benchmark below:** nine single-file ports, with and without the plugin.
-- **Two whole-repo migrations** of a 3.7k-line open-source Flask app, one into Rust and one into Go. Each landed 14 or 15 units. The gate stayed red on the rest, and each failure named its reason.
+- **Two whole-repo migrations** of a 3.7k-line open-source Flask app, one into Rust and one into Go. Each landed 14 or 15 units under 0.4's gate. The gate stayed red on the rest, and each failure named its reason.
 
-Nobody has run the per-commit loop over a real repo's history yet, and chief hasn't met a repo bigger than a few thousand lines. A replay of real commits is next. If you try chief on your own repo, [open an issue](https://github.com/getmykhan/translator-in-chief/issues) with what broke.
+Chief hasn't met a repo bigger than a few thousand lines. If you try chief on your own repo, [open an issue](https://github.com/getmykhan/translator-in-chief/issues) with what broke.
 
 ## How it works
 
@@ -117,7 +117,7 @@ jobs:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/getmykhan/translator-in-chief
-    rev: v0.4.2
+    rev: v0.5.0
     hooks:
       - id: chief-status   # fast: runs no code
       - id: chief-gate     # full replay, on pre-push
@@ -174,19 +174,19 @@ chief add py/billing.py --target crate/src/billing.rs
 
 ```console
 $ chief record shipping
-chief: recorded 376 cases from py/shipping.py
-  parcels: 198 cases, 2 errors, 178 distinct answers
-  quote_cents: 178 cases, 104 errors, 47 distinct answers
+chief: recorded 659 cases from py/shipping.py
+  parcels: 398 cases, 2 errors, 270 distinct answers
+  quote_cents: 261 cases, 163 errors, 47 distinct answers
 
 $ chief verify shipping
-chief: crate/src/shipping.rs matches all 376 recorded cases; time in calls 0.1 µs/case vs source 0.7 µs/case (5.8x)
+chief: crate/src/shipping.rs matches all 659 recorded cases; time in calls 0.1 µs/case vs source 0.7 µs/case (6.4x)
 ```
 
 Swap Python's floor division for Rust's truncating `/` and the gate names the inputs that break:
 
 ```console
 $ chief verify shipping
-crate/src/shipping.rs: 53/376 cases differ (parcels 53)
+crate/src/shipping.rs: 140/659 cases differ (parcels 140)
   parcels[-5, 3]
     want {"ok": [1]}
     got  {"ok": [-2]}
@@ -197,7 +197,7 @@ The first Rust port of `labels.ts` used `split_whitespace()`. JavaScript's `\s` 
 
 ```console
 $ chief verify labels
-crate/src/labels.rs: 2/371 cases differ (labelLine 2)
+crate/src/labels.rs: 2/463 cases differ (labelLine 2)
   labelLine["﻿acme", 750]
     want {"ok": "ACME....................    0.8 kg"}
     got  {"ok": "﻿ACME...................    0.8 kg"}
@@ -206,8 +206,8 @@ crate/src/labels.rs: 2/371 cases differ (labelLine 2)
     got  {"ok": "ACME CORP...............    2.0 kg"}
 
 $ chief gate
-  pass: labels (371 cases)
-  pass: shipping (376 cases)
+  pass: labels (463 cases)
+  pass: shipping (659 cases)
 chief gate: pass (2 units, 0 problems)
 ```
 

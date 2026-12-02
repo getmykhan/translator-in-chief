@@ -15,7 +15,7 @@ Compiled languages share one shape, so a driver is a dispatch table plus plumbin
 4. Answer every request, even when the call panics or the function is missing (`chief:missing:name`).
 5. Flush after every answer and exit 0 when stdin closes.
 6. List mode: `chief` passes the unit (argv and `CHIEF_UNIT`); print that unit's `{"functions": ..., "classes": ...}` with a `{"name", "spec"}` per parameter, from `CHIEF_MODE=list`, so `chief add` and the coverage check see the API. A language without reflection hand-writes it.
-7. Configure the language in `.chief/config.json` with `build`, `test`, `driver` and `cwd`; `chief` fills in what you omit for the built-in languages.
+7. Configure the language in `.chief/config.json` with `build`, `test`, `driver` and `cwd`; `chief` fills in what you omit for the built-in languages. `build` and `test` run in `cwd`. The driver runs from the original code's folder, so both sides see the same working directory: reach the language's own folder with `{cwd}` (`{cwd}/chief_driver {unit}`, or `cargo run --manifest-path {cwd}/Cargo.toml`), never with a relative path.
 8. Read the language's traps in [traps.md](../traps.md) and record an input for each.
 9. When the driver's language is a source language, the driver file sits inside `sources`, and `chief gate` counts it as unported code. Exempt it with `chief exempt c/chief_driver.c --why "chief driver"` and have a person approve it (`--approve`), or keep the driver outside the `sources` directories. A destination driver needs nothing.
 

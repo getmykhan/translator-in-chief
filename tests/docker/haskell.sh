@@ -29,7 +29,7 @@ cat > "$TMP/ship/.chief/config.json" <<'JSON'
 {"version": 1, "canonical": "haskell", "sources": ["py"], "exempt": {}, "people": {},
  "languages": {"haskell": {"ext": [".hs"], "cwd": "hs",
    "build": "cabal build -v0 exe:chief-driver",
-   "driver": "cabal run -v0 exe:chief-driver -- {unit}"}}}
+   "driver": "\"$(cd {cwd} && cabal list-bin -v0 exe:chief-driver)\" {unit}"}}}
 JSON
 sed -i.bak 's#crate/src/shipping.rs#hs/src/Shipping.hs#' "$TMP/ship/.chief/units/shipping/unit.json"
 rm "$TMP/ship/.chief/units/shipping/unit.json.bak"

@@ -12,12 +12,12 @@ Set it up:
 {"canonical": "python", "sources": ["c"],
  "languages": {"c": {"ext": [".c"], "cwd": "c",
    "build": "gcc -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined -g -o chief_driver chief_driver.c luhn.c",
-   "driver": "./chief_driver {unit}"}}}
+   "driver": "{cwd}/chief_driver {unit}"}}}
 ```
 
 When C is a source, the driver sits inside `sources`, and `chief gate` otherwise counts it as unported code: run `chief exempt c/chief_driver.c --why "chief driver"`, and a person approves it once with `--approve`. A C destination does not need it.
 
-`chief` runs `build` once per run from `cwd`, then `./chief_driver UNIT` for the calls and with `CHIEF_MODE=list` for the API listing. List mode receives the unit too (argv and `CHIEF_UNIT`) and prints that unit's API, so two units never see each other's functions. One driver serves every unit. Build with the sanitizers on and `-fno-sanitize-recover=undefined` (UBSan only prints and carries on by default): an out-of-bounds read or signed overflow in the C source then fails the run with a report on stderr instead of recording a lucky answer. For C++, compile the driver with `g++ -std=c++17`; the header is `extern "C"` guarded and includes unchanged, and the template needs no edits beyond your own handlers (wrap C++ calls in `try`/`catch` and set `*err` to the exception's class name). A bad argument unwinds with `longjmp`, which skips C++ destructors: keep handlers free of objects that own memory or locks. The build has AddressSanitizer on, so LeakSanitizer fails the driver on any leak at exit; set `ASAN_OPTIONS=detect_leaks=0` to waive it.
+`chief` runs `build` once per run from `cwd`, then `{cwd}/chief_driver UNIT` from the original code's folder for the calls and with `CHIEF_MODE=list` for the API listing. List mode receives the unit too (argv and `CHIEF_UNIT`) and prints that unit's API, so two units never see each other's functions. One driver serves every unit. Build with the sanitizers on and `-fno-sanitize-recover=undefined` (UBSan only prints and carries on by default): an out-of-bounds read or signed overflow in the C source then fails the run with a report on stderr instead of recording a lucky answer. For C++, compile the driver with `g++ -std=c++17`; the header is `extern "C"` guarded and includes unchanged, and the template needs no edits beyond your own handlers (wrap C++ calls in `try`/`catch` and set `*err` to the exception's class name). A bad argument unwinds with `longjmp`, which skips C++ destructors: keep handlers free of objects that own memory or locks. The build has AddressSanitizer on, so LeakSanitizer fails the driver on any leak at exit; set `ASAN_OPTIONS=detect_leaks=0` to waive it.
 
 ## The JSON codec
 

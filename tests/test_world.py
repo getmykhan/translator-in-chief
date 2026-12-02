@@ -18,7 +18,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from chieflib.core import ChiefError, load_cases  # noqa: E402
-from chieflib.world import World, find_libfaketime  # noqa: E402
+from chieflib.world import World  # noqa: E402
 
 CHIEF = [sys.executable, str(ROOT / "bin" / "chief")]
 SQL = "CREATE TABLE items(id INTEGER PRIMARY KEY, name TEXT);\n"
@@ -174,30 +174,15 @@ class WorldTest(unittest.TestCase):
             snap = w.snapshot(0)
         self.assertEqual(list(snap["files"]["blob.bin"]), ["sha256"])
 
-    def test_clock_without_faketime_explains(self):
-        if find_libfaketime():
-            self.skipTest("libfaketime is installed")
-        with World(self.repo, {"world": {"clock": "2026-01-01T00:00:00Z"}}, self.repo / "w") as w:
-            with self.assertRaisesRegex(ChiefError, "needs libfaketime"):
+    def test_clock_world_is_retired_with_the_fix(self):
+        self.unit(NOW, {"now": {"args": [{"int": [1, 3]}]}}, {"clock": "2026-01-01T00:00:00Z"}, [("now", [1])])
+        proc = self.chief("status")
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("m: world.clock is gone", proc.stdout)
+        self.assertIn("pass the time in as an argument", proc.stdout)
+        with World(self.repo, {"name": "m", "world": {"clock": "2026-01-01T00:00:00Z"}}, self.repo / "w") as w:
+            with self.assertRaisesRegex(ChiefError, "world.clock is gone"):
                 w.case(0)
-
-    def test_clock_without_faketime_through_record_names_unit_once(self):
-        if find_libfaketime():
-            self.skipTest("libfaketime is installed")
-        self.unit(NOW, {"now": {"args": [{"int": [1, 3]}]}}, {"clock": "2026-01-01T00:00:00Z"}, [("now", [1])])
-        proc = self.chief("record", "m")
-        self.assertEqual(proc.returncode, 2, proc.stderr)
-        self.assertIn("m: clock needs libfaketime", proc.stderr)
-        self.assertIn("case now[1]", proc.stderr)
-        self.assertEqual(proc.stderr.count("m: "), 1, proc.stderr)
-        self.assertNotIn("Traceback", proc.stderr)
-
-    def test_clock_freezes_time(self):
-        if not find_libfaketime():
-            self.skipTest("libfaketime is not installed")
-        self.unit(NOW, {"now": {"args": [{"int": [1, 3]}]}}, {"clock": "2026-01-01T00:00:00Z"}, [("now", [1])])
-        (case,) = self.record()
-        self.assertEqual(case["expect"]["ok"], 1767225600)
 
     def test_nondeterminism_is_caught(self):
         self.unit(RAND, {"roll": {"args": [{"int": [1, 9]}]}}, {}, [("roll", [1]), ("roll", [2])])

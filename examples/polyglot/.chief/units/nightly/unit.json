@@ -10,9 +10,9 @@
   ],
   "shape": {
     "source": "python3 {chief}/drivers/airflow_shape.py dags/nightly.py",
-    "target": "cargo run -q --release --bin nightly -- --chief-shape",
+    "target": "cargo run -q --release --manifest-path dest/Cargo.toml --bin nightly -- --chief-shape",
     "source_cwd": ".",
-    "target_cwd": "dest",
+    "target_cwd": ".",
     "timeout": 600
   },
   "tasks": {

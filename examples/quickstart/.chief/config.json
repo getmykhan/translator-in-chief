@@ -14,7 +14,7 @@
       ],
       "build": "cargo build --quiet --release",
       "test": "cargo test --quiet",
-      "driver": "cargo run --quiet --release --example chief_driver -- {unit}",
+      "driver": "cargo run --quiet --release --manifest-path {cwd}/Cargo.toml --example chief_driver -- {unit}",
       "cwd": "crate"
     }
   }
