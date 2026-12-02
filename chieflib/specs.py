@@ -3,7 +3,9 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import random
+import re
 
 from chieflib.core import ChiefError
 
@@ -74,9 +76,49 @@ def gen(spec, r: random.Random):
     raise ChiefError(f"unknown input spec: {json.dumps(spec)}")
 
 
-def gen_calls(unit: dict) -> list:
+NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])")
+QUOTED = re.compile(r'"([^"\\\n]{1,40})"|\'([^\'\\\n]{1,40})\'')
+EDGE_CALLS = 200  # ponytail: per-function cap on literal calls; a seeded sample of the cross product past it
+RANDOM = object()  # an argument the literals say nothing about: a fresh random value
+WIDTHS = {2**31, 2**32, 2**53, 2**63, 2**64}  # where a fixed-width port overflows or a double loses precision
+
+
+def literals(texts) -> tuple[set, set]:
+    """Numbers and short quoted strings in source text. Plain text, so every source language reads the same way."""
+    nums, strs = set(), {""}
+    for t in texts:
+        nums |= {float(m) if "." in m else int(m) for m in NUMBER.findall(t)}
+        strs |= {a or b for a, b in QUOTED.findall(t)}
+    return nums, strs
+
+
+def edges(spec, nums: set, strs: set) -> list:
+    """The values the code's own literals suggest for one argument: each number, one below and one above, either
+    sign, and each string, kept only when the spec allows them. Integers also try the width limits (WIDTHS)."""
+    if isinstance(spec, str):
+        spec = {spec: None}
+    if "optional" in spec:
+        return edges(spec["optional"], nums, strs)
+    if "int" in spec:
+        lo, hi = spec["int"] or [-1000, 1000]
+        return sorted({v for v in (k * (int(n) + d) for n in nums | WIDTHS for d in (-1, 0, 1) for k in (1, -1))
+                       if lo <= v <= hi})
+    if "float" in spec:
+        lo, hi = (float(v) for v in (spec["float"] or [-1000.0, 1000.0]))
+        return sorted({v + 0.0 for v in (k * (n + d) for n in nums for d in (-1, -0.5, 0, 0.5, 1) for k in (1, -1))
+                       if lo <= v <= hi})  # + 0.0: one zero, not 0.0 or -0.0 by set order
+    if "str" in spec:
+        o = spec["str"] or {}
+        pool = set(CHARSETS.get(o.get("chars", "ascii")) or o["chars"])
+        return sorted(x for x in strs if o.get("min", 0) <= len(x) <= o.get("max", 16) and set(x) <= pool)
+    return []
+
+
+def gen_calls(unit: dict, texts=()) -> list:
+    """Random calls from each api spec, plus calls at the edges the source text names (see `edges`)."""
     rand = unit.get("random", {})
     seed, count = rand.get("seed", 1), rand.get("count", 200)
+    nums, strs = literals(texts)
     calls = []
     for name, fs in unit.get("api", {}).items():
         if name == "TODO" or "TODO" in json.dumps(fs):
@@ -93,7 +135,55 @@ def gen_calls(unit: dict) -> list:
                 calls.append({"new": name, "args": [gen(s, r) for s in fs.get("new", [])], "ops": ops})
             else:
                 calls.append({"fn": name, "args": [gen(s, r) for s in fs.get("args", [])]})
+        if texts and "methods" not in fs and fs.get("count", count):  # count 0 turns off every generated call
+            calls += edge_calls(name, fs.get("args", []), nums, strs, random.Random(f"{seed}:{name}:edges"))
     return calls
+
+
+def edge_calls(name: str, specs: list, nums: set, strs: set, r: random.Random) -> list:
+    """Calls that cross each argument's literal edges with the others' (enum and bool values join in), so a
+    threshold on one argument meets a valid value on the next. Past EDGE_CALLS, a seeded sample of that product."""
+    found = [edges(spec, nums, strs) for spec in specs]
+    if not any(found):
+        return []
+    pools = [vals or choices(spec) or [RANDOM] for spec, vals in zip(specs, found)]
+    size = math.prod(len(p) for p in pools)
+    out = []
+    for k in range(size) if size <= EDGE_CALLS else sorted(r.sample(range(size), EDGE_CALLS)):
+        args = []
+        for spec, pool in zip(specs, pools):
+            k, j = divmod(k, len(pool))
+            args.append(gen(spec, r) if pool[j] is RANDOM else pool[j])
+        out.append({"fn": name, "args": args})
+    return out
+
+
+def choices(spec) -> list:
+    """Every value an enum or bool argument can take; [] for any other spec."""
+    spec = {spec: None} if isinstance(spec, str) else spec
+    return list(spec["enum"]) if "enum" in spec else [True, False] if "bool" in spec else []
+
+
+def stretch(api: dict, texts) -> dict:
+    """api with each top-level number range wide enough for the largest number in the source, plus one, so random
+    and edge calls cross every threshold the code names."""
+    nums, _ = literals(texts)
+    top = max((abs(n) for n in nums), default=0) + 1
+
+    def fit(spec):
+        for k, cast in (("int", int), ("float", float)):
+            if isinstance(spec, dict) and spec.get(k):
+                lo, hi = spec[k]
+                return {**spec, k: [min(lo, cast(-top)), max(hi, cast(top))]}
+        return spec
+
+    out = {}
+    for name, fs in api.items():
+        fs = {**fs, **{k: [fit(a) for a in fs[k]] for k in ("args", "new") if isinstance(fs.get(k), list)}}
+        if isinstance(fs.get("methods"), dict):
+            fs["methods"] = {m: [fit(a) for a in ps] for m, ps in fs["methods"].items()}
+        out[name] = fs
+    return out
 
 
 def dedupe(calls: list) -> list:

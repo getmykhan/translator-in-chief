@@ -1,4 +1,4 @@
-{"$chief": {"elapsed_ns": 1617416, "source": "inventory/inventory.go", "source_sha256": "af923b929dce86db971865adb383675ebda6ca1322fd2598b93e8cf113376af7", "version": 1}}
+{"$chief": {"elapsed_ns": 1137465, "source": "inventory/inventory.go", "source_sha256": "af923b929dce86db971865adb383675ebda6ca1322fd2598b93e8cf113376af7", "version": 1}}
 {"call": {"args": [{"A1": 5}, "A1"], "fn": "available"}, "expect": {"ok": 5}}
 {"call": {"args": [{}, "A1"], "fn": "available"}, "expect": {"ok": 0}}
 {"call": {"args": [{"A1": 5}, "ZZ"], "fn": "available"}, "expect": {"ok": 0}}
@@ -382,3 +382,15 @@
 {"call": {"args": [{"A1": 16, "B2": 1}, "B2", 7], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
 {"call": {"args": [{"A1": 1, "B2": 4}, "ZZ", 10], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
 {"call": {"args": [{"A1": 19, "B2": 1}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 1, "B2": 16}, "A1", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 19, "B2": 10}, "B2", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 8, "B2": 19}, "ZZ", -1], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 19, "B2": 14}, "A1", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 4, "B2": 6}, "B2", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 3, "B2": 0}, "ZZ", 0], "fn": "reserve"}, "expect": {"err": "BadQty"}}
+{"call": {"args": [{"A1": 9, "B2": 1}, "A1", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 8, "B2": 1}}}
+{"call": {"args": [{"A1": 20, "B2": 8}, "B2", 1], "fn": "reserve"}, "expect": {"ok": {"A1": 20, "B2": 7}}}
+{"call": {"args": [{"A1": 19, "B2": 9}, "ZZ", 1], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}
+{"call": {"args": [{"A1": 2, "B2": 20}, "A1", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 0, "B2": 20}}}
+{"call": {"args": [{"A1": 1, "B2": 4}, "B2", 2], "fn": "reserve"}, "expect": {"ok": {"A1": 1, "B2": 2}}}
+{"call": {"args": [{"A1": 9, "B2": 7}, "ZZ", 2], "fn": "reserve"}, "expect": {"err": "InsufficientStock"}}

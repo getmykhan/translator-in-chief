@@ -12,7 +12,7 @@ Set it up:
 {"canonical": "swift", "sources": ["py"],
  "languages": {"swift": {"ext": [".swift"], "cwd": "swift",
    "build": "swift build -q",
-   "driver": "swift run -q chief-driver {unit}"}}}
+   "driver": "\"$(swift build -q --package-path {cwd} --show-bin-path)/chief-driver\" {unit}"}}}
 ```
 
 An error type reports its `kind` property (`public let kind = "QuoteError"`) once you declare `extension QuoteError: ChiefKind {}` in the driver; any other error reports `Error`. The driver duplicates the real stdout to a private handle and points fd 1 at stderr, so a `print` in the code under test cannot corrupt the protocol. Answers are written unbuffered, one per line, and the `$elapsed_ns` line closes the run. A line that does not parse answers `chief:protocol`, an unknown function `chief:missing:NAME`. The driver exits 0 when stdin closes.

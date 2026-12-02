@@ -50,9 +50,9 @@
   ],
   "run": {
     "source": "python3 services/orders/app.py --port {port}",
-    "target": "cargo run -q --release --bin orders_api -- --port {port}",
+    "target": "cargo run -q --release --manifest-path dest/Cargo.toml --bin orders_api -- --port {port}",
     "source_cwd": ".",
-    "target_cwd": "dest",
+    "target_cwd": ".",
     "ready": "/health",
     "startup_timeout": 60
   },

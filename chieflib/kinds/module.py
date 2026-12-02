@@ -6,7 +6,7 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from chieflib.core import ChiefError, read_jsonl, release_tmp, unit_dir, unit_files
+from chieflib.core import ChiefError, lang_of, read_jsonl, release_tmp, unit_dir, unit_files
 from chieflib.drivers import list_api, run_driver
 from chieflib.specs import dedupe, gen_calls
 from chieflib.values import describe
@@ -26,20 +26,23 @@ def owner(root: Path, unit: dict, call: dict) -> Path | None:
 
 
 def calls(root: Path, cfg: dict, unit: dict) -> list:
-    return dedupe(read_jsonl(unit_dir(root, unit["name"]) / "inputs.jsonl") + gen_calls(unit))
+    texts = [f.read_text(errors="replace") for f in unit_files(root, unit, "source", assets=False)]
+    return dedupe(read_jsonl(unit_dir(root, unit["name"]) / "inputs.jsonl") + gen_calls(unit, texts))
 
 
 def run(root: Path, cfg: dict, unit: dict, side: str, calls: list, impl: Path | None = None) -> tuple[list, int | None]:
     first = impl or entry(root, unit, side)
     files = [first if impl or side != "source" else owner(root, unit, c) or first for c in calls]
+    home = lang_of(cfg, entry(root, unit, "source"))  # both sides run where the original runs
+    where = root / home.get("cwd", ".") if home else None
     if not unit.get("world"):
         if len(set(files)) <= 1:
-            return run_driver(root, cfg, files[0] if files else first, unit["name"], calls)
+            return run_driver(root, cfg, files[0] if files else first, unit["name"], calls, where=where)
         answers: list = [None] * len(calls)
         total = 0
         for f in dict.fromkeys(files):  # one driver per file, answers back in call order
             idx = [i for i, g in enumerate(files) if g == f]
-            got, elapsed = run_driver(root, cfg, f, unit["name"], [calls[i] for i in idx])
+            got, elapsed = run_driver(root, cfg, f, unit["name"], [calls[i] for i in idx], where=where)
             for i, a in zip(idx, got):
                 answers[i] = a
             total += elapsed or 0
@@ -55,7 +58,7 @@ def run(root: Path, cfg: dict, unit: dict, side: str, calls: list, impl: Path | 
                 except ChiefError as e:  # every World error names the unit; add only the case
                     raise ChiefError(f"{e} (case {describe(call)})") from None
                 try:
-                    got, elapsed = run_driver(root, cfg, files[i], unit["name"], [call], env)
+                    got, elapsed = run_driver(root, cfg, files[i], unit["name"], [call], env, where)
                 except (ChiefError, OSError, sqlite3.Error) as e:
                     raise ChiefError(f"{unit['name']}: case {describe(call)}: {e}") from None
                 try:

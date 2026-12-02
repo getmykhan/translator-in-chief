@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import ast
 import datetime
-import fnmatch
 import heapq
 import json
 import os
@@ -21,6 +20,8 @@ from .core import (
     ChiefError,
     all_units,
     exempt_reason,
+    is_test,
+    is_vendored,
     lang_of,
     load_plan,
     pattern_files,
@@ -170,20 +171,6 @@ def _scan_c(root: Path, rel: str, local: list) -> None:
 
 def _scanned(cfg: dict, rel: str) -> bool:
     return rel.lower().endswith(C_EXTS) or (lang_of(cfg, rel) or {}).get("name") in ("python", "typescript", "javascript", "go")
-
-
-TEST_FILES = ("test_*.py", "*_test.py", "conftest.py", "*_test.go", "*.test.ts", "*.spec.ts", "*.test.js", "*.spec.js")
-
-
-def is_test(rel: str) -> bool:
-    return bool({"__tests__", "tests", "test"} & set(rel.split("/")[:-1])) \
-        or any(fnmatch.fnmatchcase(posixpath.basename(rel), p) for p in TEST_FILES)
-
-
-def is_vendored(rel: str) -> bool:
-    """Browser assets (Flask's and Django's static/) and vendored copies: they ship as they are."""
-    return bool({"static", "vendor", "third_party", "node_modules"} & set(rel.split("/")[:-1])) \
-        or fnmatch.fnmatchcase(posixpath.basename(rel), "*.min.*")
 
 
 def is_glue(rel: str, text: str) -> bool:

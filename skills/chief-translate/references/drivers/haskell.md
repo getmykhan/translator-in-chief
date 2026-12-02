@@ -12,7 +12,7 @@ Set it up:
 {"canonical": "haskell", "sources": ["py"],
  "languages": {"haskell": {"ext": [".hs"], "cwd": "hs",
    "build": "cabal build -v0 exe:chief-driver",
-   "driver": "cabal run -v0 exe:chief-driver -- {unit}"}}}
+   "driver": "\"$(cd {cwd} && cabal list-bin -v0 exe:chief-driver)\" {unit}"}}}
 ```
 
 The cabal stanza:

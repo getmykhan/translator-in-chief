@@ -1,4 +1,4 @@
-{"$chief": {"elapsed_ns": 47302121, "source": "ml/churn/predict.py", "source_sha256": "252bcbadf65571ba45e390792f4232645e0dc239404ebee0428aed4b9838323e", "upstream": {"ml/churn/features.py": "ec739d96dc9386e25af5b22e6ccd748f471958188327c6affc5dcc27eaec8f56"}, "version": 1}}
+{"$chief": {"elapsed_ns": 2396655, "source": "ml/churn/predict.py", "source_sha256": "252bcbadf65571ba45e390792f4232645e0dc239404ebee0428aed4b9838323e", "upstream": {"ml/churn/features.py": "ec739d96dc9386e25af5b22e6ccd748f471958188327c6affc5dcc27eaec8f56"}, "version": 1}}
 {"call": {"args": [0, 0, 0], "fn": "score"}, "expect": {"ok": 0.2723268456998988}}
 {"call": {"args": [60, 10000, 10], "fn": "score"}, "expect": {"ok": 0.9842512468567177}}
 {"call": {"args": [12, 4500, 2], "fn": "score"}, "expect": {"ok": 0.503601512711609}}
@@ -206,6 +206,12 @@
 {"call": {"args": [39, 3991, 0], "fn": "score"}, "expect": {"ok": 0.07933793340590406}}
 {"call": {"args": [120, 6287, 14], "fn": "score"}, "expect": {"ok": 0.8786440538419593}}
 {"call": {"args": [81, 20000, 9], "fn": "score"}, "expect": {"ok": 0.9255230944171616}}
+{"call": {"args": [1, 0, 0], "fn": "score"}, "expect": {"ok": 0.26513933426376857}}
+{"call": {"args": [1, 1, 0], "fn": "score"}, "expect": {"ok": 0.26513728154658445}}
+{"call": {"args": [0, 0, 1], "fn": "score"}, "expect": {"ok": 0.44002561511943017}}
+{"call": {"args": [1, 0, 1], "fn": "score"}, "expect": {"ok": 0.4310337968769399}}
+{"call": {"args": [0, 1, 1], "fn": "score"}, "expect": {"ok": 0.4400230191661335}}
+{"call": {"args": [1, 1, 1], "fn": "score"}, "expect": {"ok": 0.43103121313873183}}
 {"call": {"args": [1, 16933, 1], "fn": "label"}, "expect": {"ok": "stay"}}
 {"call": {"args": [20, 8381, 0], "fn": "label"}, "expect": {"ok": "stay"}}
 {"call": {"args": [12, 11413, 12], "fn": "label"}, "expect": {"ok": "churn"}}
@@ -405,3 +411,8 @@
 {"call": {"args": [27, 13527, 11], "fn": "label"}, "expect": {"ok": "churn"}}
 {"call": {"args": [0, 10883, 15], "fn": "label"}, "expect": {"ok": "churn"}}
 {"call": {"args": [90, 7017, 11], "fn": "label"}, "expect": {"ok": "churn"}}
+{"call": {"args": [1, 0, 0], "fn": "label"}, "expect": {"ok": "stay"}}
+{"call": {"args": [0, 1, 0], "fn": "label"}, "expect": {"ok": "stay"}}
+{"call": {"args": [0, 0, 1], "fn": "label"}, "expect": {"ok": "stay"}}
+{"call": {"args": [1, 0, 1], "fn": "label"}, "expect": {"ok": "stay"}}
+{"call": {"args": [1, 1, 1], "fn": "label"}, "expect": {"ok": "stay"}}

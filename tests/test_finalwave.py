@@ -104,7 +104,9 @@ class IdentityTest(Repo):
         units = {u["name"]: u for u in p["units"]}
         self.assertEqual((units["pricing"]["files"], units["pricing"]["status"]), (["ts/pricing.ts"], "blocked"))
         self.assertEqual(units["pricing-2"]["files"], ["py/pricing.py"])
-        self.assertEqual(gate.pending(root, cfg), [])
+        # the blocked unit is the only problem: no file is left outside the plan
+        self.assertEqual([q[:len("pricing: blocked: needs a human")] for q in gate.pending(root, cfg)],
+                         ["pricing: blocked: needs a human"])
         self.assertEqual(self.names(self.replan(root, cfg)), self.names(p))  # settled: a second run changes nothing
 
     def test_kept_record_never_keeps_a_new_file_out(self):
@@ -115,7 +117,7 @@ class IdentityTest(Repo):
         (root / "py" / "b.py").write_text("import a\n")  # a new file joins a's unit through a cycle
         (a,) = self.replan(root, cfg)["units"]
         self.assertEqual((a["name"], a["files"], a["status"]), ("a", ["py/a.py", "py/b.py"], "blocked"))
-        self.assertEqual(gate.pending(root, cfg), [])
+        self.assertEqual([q[:len("a: blocked: needs a human")] for q in gate.pending(root, cfg)], ["a: blocked: needs a human"])
 
 
 class LiveDoneTest(Repo):
@@ -419,7 +421,7 @@ class SkipTest(Repo):
         self.assertEqual(self.chief(root, "exempt", "m::g", "--approve").returncode, 0)
         out = self.chief(root, "gate")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-        self.assertIn("pass: m (3 cases; skips g)", out.stdout)
+        self.assertIn("pass: m (4 cases; skips g)", out.stdout)
 
     def test_skip_for_a_unit_that_does_not_exist_is_an_error(self):
         root, _ = self.repo({"py/m.py": self.SRC})

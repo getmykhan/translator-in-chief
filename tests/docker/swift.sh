@@ -29,7 +29,7 @@ cat > "$TMP/ship/.chief/config.json" <<'JSON'
 {"version": 1, "canonical": "swift", "sources": ["py"], "exempt": {}, "people": {},
  "languages": {"swift": {"ext": [".swift"], "cwd": "swift",
    "build": "swift build -q",
-   "driver": "swift run -q chief-driver {unit}"}}}
+   "driver": "\"$(swift build -q --package-path {cwd} --show-bin-path)/chief-driver\" {unit}"}}}
 JSON
 sed -i.bak 's#crate/src/shipping.rs#swift/Sources/Shipping/Shipping.swift#' "$TMP/ship/.chief/units/shipping/unit.json"
 rm "$TMP/ship/.chief/units/shipping/unit.json.bak"

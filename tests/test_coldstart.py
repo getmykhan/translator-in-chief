@@ -97,26 +97,52 @@ class GateMessageTest(Repo):
         self.assertEqual({f: (d / f).read_bytes() for f in before}, before)
         self.assertEqual(self.chief(root, "status").returncode, 0)
 
-    def test_new_inputs_warn_until_recorded(self):
+    def test_new_inputs_fail_until_recorded(self):
         root, _ = self.repo({"py/a.py": SRC, "port/a.py": SRC})
         d = self.module(root)
         with open(d / "inputs.jsonl", "a") as f:
             f.write('{"fn": "f", "args": [100]}\n')
-        for cmd in ("status", "gate"):
+        for cmd, line in (("status", "pending: a: "), ("gate", "FAIL a: ")):
             out = self.chief(root, cmd)
-            self.assertEqual(out.returncode, 0, out.stdout)  # a warning in 0.4.x; 0.5 turns it red
-            self.assertIn("warn: a: 1 input not recorded yet, e.g. f[100]; run `chief record a`", out.stdout)
+            self.assertEqual(out.returncode, 1, out.stdout)
+            self.assertIn(line + "1 input not recorded yet, e.g. f[100]; run `chief record a`", out.stdout)
         self.chief(root, "record", "a")
-        self.assertNotIn("not recorded yet", self.chief(root, "status").stdout)
+        self.chief(root, "verify", "a")
+        self.assertEqual(self.chief(root, "gate").returncode, 0)
 
-    def test_rerecord_that_drops_inputs_warns(self):
+    def test_rerecord_keeps_calls_the_inputs_dropped(self):
         root, _ = self.repo({"py/a.py": SRC, "port/a.py": SRC})
         d = self.module(root, inputs=('{"fn": "f", "args": [100]}', '{"fn": "f", "args": [200]}'))
         (d / "inputs.jsonl").write_text('{"fn": "f", "args": [100]}\n')
         out = self.chief(root, "record", "a")
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertIn("warn: a: this recording drops 1 of", out.stdout)
-        self.assertIn("f[200]", out.stdout)
+        self.assertIn("kept 1 recorded call the inputs no longer hold, e.g. f[200]", out.stdout)
+        self.assertIn("--drop", out.stdout)
+        self.assertIn([200], [c["call"]["args"] for c in core.load_cases(root, "a")[1]])
+
+    def test_rerecord_with_drop_discards_them(self):
+        root, _ = self.repo({"py/a.py": SRC, "port/a.py": SRC})
+        d = self.module(root, inputs=('{"fn": "f", "args": [100]}', '{"fn": "f", "args": [200]}'))
+        (d / "inputs.jsonl").write_text('{"fn": "f", "args": [100]}\n')
+        out = self.chief(root, "record", "a", "--drop")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("dropped 1 recorded call", out.stdout)
+        self.assertNotIn([200], [c["call"]["args"] for c in core.load_cases(root, "a")[1]])
+
+    def test_rerecord_lets_go_of_calls_to_a_removed_function(self):
+        two = SRC + "\n\ndef g(x: int) -> int:\n    return x * 2\n"
+        root, _ = self.repo({"py/a.py": two, "port/a.py": two})
+        d = core.unit_dir(root, "a")
+        d.mkdir(parents=True)
+        (d / "unit.json").write_text(json.dumps({"source": "py/a.py", "target": "port/a.py",
+                                                 "api": {"f": {"args": [{"int": [0, 9]}]}, "g": {"args": [{"int": [0, 9]}]}}}))
+        self.assertEqual(self.chief(root, "record", "a").returncode, 0)
+        (root / "py/a.py").write_text(SRC)
+        (d / "unit.json").write_text(json.dumps({"source": "py/a.py", "target": "port/a.py",
+                                                 "api": {"f": {"args": [{"int": [0, 9]}]}}}))
+        out = self.chief(root, "record", "a")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertEqual({c["call"]["fn"] for c in core.load_cases(root, "a")[1]}, {"f"})
 
 
 class AddTest(Repo):

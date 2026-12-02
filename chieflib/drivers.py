@@ -19,15 +19,18 @@ def build(root: Path, cfg: dict, lang: dict) -> None:
 
 
 def run_driver(root: Path, cfg: dict, impl: Path, unit: str, calls: list,
-               env: dict | None = None) -> tuple[list, int | None]:
+               env: dict | None = None, where: Path | None = None) -> tuple[list, int | None]:
+    """Answers to `calls` from impl's driver. The driver runs from `where` (the original's folder, so both sides see
+    the same working directory) and reaches its own language folder through {cwd}."""
     lang = lang_of(cfg, impl)
     if not lang or not lang.get("driver"):
         raise ChiefError(f"no driver configured for {impl.name}; add one under languages in .chief/config.json")
     build(root, cfg, lang)
-    cmd = fill(lang["driver"], file=impl.resolve(), unit=unit, root=root)
+    home = root / lang.get("cwd", ".")
+    cmd = fill(lang["driver"], file=impl.resolve(), unit=unit, root=root, cwd=home)
     stdin = "".join(json.dumps(c) + "\n" for c in calls)
-    proc = run_shell(cmd, root / lang.get("cwd", "."), stdin, env={**(env or {}), "CHIEF_UNIT": unit},
-                     timeout=cfg.get("timeout", 600))
+    where = where or home
+    proc = run_shell(cmd, where, stdin, env={**(env or {}), "CHIEF_UNIT": unit}, timeout=cfg.get("timeout", 600))
     results, elapsed = [], None
     for line in proc.stdout.split("\n"):
         if not line.strip():
@@ -44,6 +47,9 @@ def run_driver(root: Path, cfg: dict, impl: Path, unit: str, calls: list,
         stuck = f"\nfirst unanswered call: {json.dumps(calls[len(results)])[:200]}" if len(results) < len(calls) else ""
         raise ChiefError(
             f"driver failed ({len(results)}/{len(calls)} answers, exit {proc.returncode}): {cmd}{stuck}\n{tail(proc.stderr)}"
+            + (f"\nthe driver ran from {where.relative_to(root).as_posix() or '.'}, the original's folder, so both sides "
+               f"see the same working directory; reach {lang['name']}'s own folder with {{cwd}} in its driver command"
+               if where.resolve() != home.resolve() else "")
         )
     return results, elapsed
 
@@ -53,7 +59,7 @@ def list_api(root: Path, cfg: dict, source: Path, env: dict | None = None, unit:
     if not lang or not lang.get("driver"):
         return None
     build(root, cfg, lang)  # a prebuilt-binary driver has nothing to run on a fresh checkout
-    cmd = fill(lang["driver"], file=source.resolve(), unit=unit, root=root)
+    cmd = fill(lang["driver"], file=source.resolve(), unit=unit, root=root, cwd=root / lang.get("cwd", "."))
     proc = run_shell(cmd, root / lang.get("cwd", "."), env={**(env or {}), "CHIEF_MODE": "list", "CHIEF_UNIT": unit}, timeout=120)
     if proc.returncode:
         return None

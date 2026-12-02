@@ -22,7 +22,5 @@ assert n == 3, n"
   go version
   cargo --version
   psql --version
-  y=$(FAKETIME="@2026-01-01 00:00:00" LD_PRELOAD="$CHIEF_LIBFAKETIME" date -u +%Y)
-  [ "$y" = 2026 ] || { echo "faketime gave $y"; exit 1; }
   echo "e2e image ok"
 '

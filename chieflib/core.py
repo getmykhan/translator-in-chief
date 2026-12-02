@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-__version__ = "0.4.2"
+__version__ = "0.5.0"
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
 
@@ -27,19 +27,25 @@ LANGUAGES = {
         "ext": [".rs"],
         "build": "cargo build --quiet --release",
         "test": "cargo test --quiet",
-        "driver": "cargo run --quiet --release --example chief_driver -- {unit}",
+        "driver": "cargo run --quiet --release --manifest-path {cwd}/Cargo.toml --example chief_driver -- {unit}",
     },
     "go": {
         "ext": [".go"],
         "build": "go build -buildvcs=false ./...",  # the VCS stamp needs a readable .git; a CI checkout may not have one
         "test": "go test ./...",
-        "driver": "go run ./cmd/chief_driver {unit}",
+        # build in the module, run from the original's folder: `go run` would start the program inside the module
+        "driver": 'd=$(mktemp -d) && go -C {cwd} build -buildvcs=false -o "$d/chief_driver" ./cmd/chief_driver '
+                  '&& "$d/chief_driver" {unit}; s=$?; rm -rf "$d"; exit $s',
     },
 }
 
 
 class ChiefError(Exception):
     pass
+
+
+CLOCK_GONE = ("world.clock is gone: chief cannot freeze time the same way on every OS; pass the time in as an argument "
+              "(chief-translate references/world.md, Determinism) and delete world.clock")
 
 
 # --------------------------------------------------------------------------- repo
@@ -52,9 +58,15 @@ def find_root(start: Path) -> Path | None:
     return None
 
 
+# Built-in commands that `chief init` before 0.5 copied into config.json; a config still holding one gets today's.
+RETIRED = {"rust": {"driver": ("cargo run --quiet --release --example chief_driver -- {unit}",)},
+           "go": {"driver": ("go run ./cmd/chief_driver {unit}",)}}
+
+
 def load_config(root: Path) -> dict:
     cfg = json.loads((root / ".chief" / "config.json").read_text())
-    configured = cfg.get("languages", {})
+    configured = {name: {k: v for k, v in entry.items() if v not in RETIRED.get(name, {}).get(k, ())}
+                  for name, entry in cfg.get("languages", {}).items()}
     merged = {name: {**LANGUAGES.get(name, {}), **configured.get(name, {})} for name in {**LANGUAGES, **configured}}
     cfg["languages"] = {name: {**lang, "name": lang.get("name", name)} for name, lang in merged.items()}
     if cfg.get("canonical") not in cfg["languages"]:
@@ -114,11 +126,53 @@ def unit_files(root: Path, unit: dict, side: str, assets: bool = True) -> list[P
     return sorted(found)
 
 
-def side_hash(root: Path, unit: dict, side: str) -> str:
+def combined_hash(unit: dict, pairs: list) -> str:
+    """One hash for a side from its (repo path, sha256) pairs; a single-file unit's is that file's own."""
     if not any(unit.get(k) for k in ("sources", "targets", "assets", "world")):
-        return sha256(unit_files(root, unit, side)[0])
-    lines = "".join(f"{f.relative_to(root).as_posix()} {sha256(f)}\n" for f in unit_files(root, unit, side))
-    return hashlib.sha256(lines.encode()).hexdigest()
+        return pairs[0][1]
+    return hashlib.sha256("".join(f"{rel} {h}\n" for rel, h in pairs).encode()).hexdigest()
+
+
+def side_hash(root: Path, unit: dict, side: str) -> str:
+    return combined_hash(unit, [(f.relative_to(root).as_posix(), sha256(f)) for f in unit_files(root, unit, side)])
+
+
+def recorded_version(root: Path, unit: dict, want: str) -> dict | None:
+    """The unit's source side as git last held it with hash `want`: {repo path: bytes, or None when the file did not
+    exist then}. None when git has no such version."""
+    rels = [f.relative_to(root).as_posix() for f in unit_files(root, unit, "source")]
+    git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True)  # noqa: E731
+    try:
+        commits = git("log", "--format=%H", "-n", "50", "--", *rels).stdout.decode().split()
+    except OSError:
+        return None
+    for commit in commits:
+        old = {}
+        for rel in rels:
+            shown = git("show", f"{commit}:./{rel}")
+            old[rel] = shown.stdout if shown.returncode == 0 else None
+        have = [(rel, hashlib.sha256(b).hexdigest()) for rel, b in old.items() if b is not None]
+        if have and combined_hash(unit, have) == want:
+            return old
+    return None
+
+
+def shadow_tree(root: Path, swap: dict, into: Path) -> Path:
+    """`into` laid out like root, each entry a symlink back, except the files in `swap` ({repo path: bytes or None for
+    absent}) and the folders holding them: code runs there as from root, with those files replaced, root untouched."""
+    def lay(src: Path, dst: Path, prefix: str):
+        dst.mkdir(exist_ok=True)
+        for entry in src.iterdir():
+            rel = prefix + entry.name
+            if any(k.startswith(rel + "/") for k in swap):
+                lay(entry, dst / entry.name, rel + "/")
+            elif rel not in swap:
+                (dst / entry.name).symlink_to(entry)
+        for rel, data in swap.items():
+            if data is not None and rel.startswith(prefix) and "/" not in rel[len(prefix):]:
+                (dst / rel[len(prefix):]).write_bytes(data)
+    lay(root, into, "")
+    return into
 
 
 def unit_owns(root: Path, unit: dict, side: str, rel: str) -> bool:
@@ -225,6 +279,17 @@ def repo_files(root: Path, dirs: list):
                 yield (Path(dirpath) / f).relative_to(root).as_posix()
 
 
+def all_repo_files(root: Path) -> list:
+    """Every file a commit could hold: git's tracked and unignored files, so a local venv or build cache stays out;
+    a plain walk outside git."""
+    try:
+        out = subprocess.run(["git", "ls-files", "-z", "-co", "--exclude-standard"], cwd=root, capture_output=True,
+                             check=True).stdout.decode(errors="replace")
+    except (OSError, subprocess.CalledProcessError):
+        return list(repo_files(root, ["."]))
+    return sorted(f for f in set(out.split("\0")) if f and not SKIP_DIRS & set(f.split("/")[:-1]) and (root / f).is_file())
+
+
 # Exemptions chief makes by its own rules; every other exemption needs a person's approval.
 TEST_WHY = "tests stay native; chief capture turns them into cases"
 TRAINING_WHY = "training stays native; export weights and port inference"
@@ -240,6 +305,20 @@ def exempt_why(entry) -> str:
 
 def is_approved(entry) -> bool:
     return isinstance(entry, dict) and bool(entry.get("approved_by"))
+
+
+TEST_FILES = ("test_*.py", "*_test.py", "conftest.py", "*_test.go", "*.test.ts", "*.spec.ts", "*.test.js", "*.spec.js")
+
+
+def is_test(rel: str) -> bool:
+    return bool({"__tests__", "tests", "test"} & set(rel.split("/")[:-1])) \
+        or any(fnmatch.fnmatchcase(Path(rel).name, p) for p in TEST_FILES)
+
+
+def is_vendored(rel: str) -> bool:
+    """Browser assets (Flask's and Django's static/) and vendored copies: they ship as they are."""
+    return bool({"static", "vendor", "third_party", "node_modules"} & set(rel.split("/")[:-1])) \
+        or fnmatch.fnmatchcase(Path(rel).name, "*.min.*")
 
 
 def exempt_reason(cfg: dict, rel: str) -> str | None:

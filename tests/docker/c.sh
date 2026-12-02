@@ -151,7 +151,7 @@ cat > "$TMP/rec/.chief/config.json" <<'EOF'
 {"version": 1, "canonical": "python", "sources": ["c"], "exempt": {"c/chief_driver.c": {"why": "chief driver", "approved_by": "Dana", "approved_on": "2026-11-30"}}, "people": {},
  "languages": {"c": {"ext": [".c"], "cwd": "c",
    "build": "gcc -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined -g -o chief_driver chief_driver.c luhn.c prims.c",
-   "driver": "./chief_driver {unit}"}}}
+   "driver": "{cwd}/chief_driver {unit}"}}}
 EOF
 cat > "$TMP/rec/.chief/units/luhn/unit.json" <<'EOF'
 {"source": "c/luhn.c", "target": "py/luhn.py",

@@ -21,7 +21,7 @@ chief exempt go/cmd/chief_driver/main.go --approve   # a person, once
 
 Without the entry `chief next` hands the driver out as a unit to port. A Go destination needs no exempt entry.
 
-The driver runs as `go run ./cmd/chief_driver UNIT` from that folder, and with `CHIEF_MODE=list` for the API listing. One driver serves every unit in the module.
+chief builds `./cmd/chief_driver` in that folder and runs it with the unit name from the original code's folder, and with `CHIEF_MODE=list` for the API listing. One driver serves every unit in the module.
 
 ```go
 // chief driver (wire protocol v2): lets `chief verify` and `chief record` call this module.
