@@ -36,7 +36,7 @@ Make a repo a Translator in Chief repo: one canonical language that ships, any n
      ```yaml
      repos:
        - repo: https://github.com/getmykhan/translator-in-chief
-         rev: v0.4.1
+         rev: v0.4.2
          hooks: [{ id: chief-status }]
      ```
 8. **CI image for heavy stacks.** Spark, Airflow and torch units run in the image built from `docker/e2e.Dockerfile`; use it as the CI job's container.

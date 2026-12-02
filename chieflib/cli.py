@@ -10,6 +10,7 @@ from pathlib import Path
 
 from chieflib.core import (
     LANGUAGES,
+    PLUGIN_ROOT,
     ChiefError,
     __version__,
     all_units,
@@ -23,6 +24,7 @@ from chieflib.core import (
     load_unit,
     pattern_files,
     patterns,
+    plural,
     run_shell,
     side_hash,
     tail,
@@ -31,7 +33,7 @@ from chieflib.core import (
     write_jsonl,
 )
 from chieflib.drivers import api_from_list, list_api
-from chieflib.gate import never_succeed, pending, upstream, verify_stamp
+from chieflib.gate import never_succeed, pending, stale, upstream, verify_stamp
 from chieflib.graph import impact, live_status, lock_ecosystem, render_map, under, why
 from chieflib.hooks import cmd_hook
 from chieflib.kinds import get_kind
@@ -41,6 +43,26 @@ from chieflib.values import diff, report_mismatches, same_answer, short
 
 def label_of(unit: dict, side: str) -> str:
     return ", ".join(patterns(unit, side, assets=False))
+
+
+def unhide(root: Path, dirs: list) -> list:
+    """Append `!/dir/` for each of `dirs` (and each parent) that .gitignore hides, e.g. under a `/*` rule, so the cases
+    and the port reach commits. Returns the lines added; outside a git repo, none."""
+    ignore, added = root / ".gitignore", []
+    for d in dirs:
+        parts = Path(d).parts
+        for i in range(1, len(parts) + 1):
+            prefix = "/".join(parts[:i])
+            try:
+                hidden = subprocess.run(["git", "check-ignore", "-q", f"{prefix}/x"], cwd=root,
+                                        capture_output=True).returncode == 0
+            except OSError:
+                return added
+            if hidden:
+                text = ignore.read_text() if ignore.exists() else ""
+                ignore.write_text(text + ("\n" if text and not text.endswith("\n") else "") + f"!/{prefix}/\n")
+                added.append(f"!/{prefix}/")
+    return added
 
 
 def cmd_init(root: Path, args) -> int:
@@ -59,6 +81,9 @@ def cmd_init(root: Path, args) -> int:
     extra = [p for p in (".chief/local.json", ".chief/views/", ".chief/map.html") if p not in lines]
     if extra:
         ignore.write_text("\n".join(lines + extra) + "\n")
+    added = unhide(root, [".chief", args.canonical_dir])
+    if added:
+        print(f"chief: .gitignore hid chief's files from git; added {', '.join(added)}")
     print(f"chief: {args.canonical} is canonical; code under {', '.join(args.sources) or '(no dirs yet)'} must be translated in.")
     print("next: `chief add <source file> --target <canonical file>` for each module")
     return 0
@@ -85,7 +110,16 @@ def cmd_add(root: Path, cfg: dict, args) -> int:
     if todo:
         print(f"next: replace {todo} TODO input spec(s) in {(udir / 'unit.json').relative_to(root)}")
     print(f"next: add hand-picked edge cases to {(udir / 'inputs.jsonl').relative_to(root)}, then `chief record {name}`")
+    lang = lang_of(cfg, args.target)
+    if lang and "{chief}" not in lang.get("driver", "{chief}"):  # no bundled driver: the team writes one per language
+        print(f"next: {lang['name']} has no bundled driver; for your first {lang['name']} unit, write one: "
+              f"{driver_doc(lang['name'])}")
     return 0
+
+
+def driver_doc(lang: str) -> Path:
+    refs = PLUGIN_ROOT / "skills" / "chief-translate" / "references"
+    return next((p for p in (refs / f"{lang}-driver.md", refs / "drivers" / f"{lang}.md") if p.is_file()), refs / "protocol.md")
 
 
 def cmd_capture(root: Path, cfg: dict, args) -> int:
@@ -139,25 +173,33 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
     if deps:  # files this unit imports through the plan graph: editing one makes these cases stale
         header["$chief"]["upstream"] = deps
     cases = [{"call": c, "expect": r} for c, r in zip(calls, results)]
-    write_jsonl(unit_dir(root, args.unit) / "cases.jsonl", [header] + cases)
+    old_header, old = load_cases(root, args.unit)
+    timeless = lambda h: {**h, "elapsed_ns": None}  # noqa: E731
+    if old != cases or timeless(old_header) != timeless(header["$chief"]):  # same answers: keep the file byte for byte
+        write_jsonl(unit_dir(root, args.unit) / "cases.jsonl", [header] + cases)
+    now = {json.dumps(c, sort_keys=True) for c in calls}
+    gone = [c["call"] for c in old if json.dumps(c["call"], sort_keys=True) not in now]
     stats: dict = {}
     for c, r in zip(calls, results):
         s = stats.setdefault(kind.name_of(c), {"n": 0, "err": 0, "outs": set()})
         s["n"] += 1
         s["err"] += "err" in r
         s["outs"].add(json.dumps(r, sort_keys=True))
-    print(f"chief: recorded {len(calls)} cases from {src}")
+    print(f"chief: recorded {plural(len(calls), 'case')} from {src}")
     failing = set(never_succeed(kind, cases))
     for fn, s in sorted(stats.items()):
         flag = ("  <- every case fails, so the success path never ran; add an input that succeeds" if fn in failing else
                 "  <- every case has the same answer; these cases cannot catch a wrong translation" if len(s["outs"]) < 2 else "")
-        print(f"  {fn}: {s['n']} cases, {s['err']} errors, {len(s['outs'])} distinct answers{flag}")
+        print(f"  {fn}: {plural(s['n'], 'case')}, {plural(s['err'], 'error')}, {plural(len(s['outs']), 'distinct answer')}{flag}")
     internal = [r["err"] for r in results if str(r.get("err", "")).startswith("chief:")]
     if internal:
         print(f"warning: {len(internal)} cases hit driver limits, e.g. {internal[0]}; adjust the inputs or the API")
     missing = kind.coverage(root, cfg, unit, cases)
     if missing:
         print(f"warning: no cases for {', '.join(missing)}; `chief gate` will fail until they have some")
+    if gone:  # a warning in 0.4.x: failing on it could turn a green gate red
+        print(f"warn: {args.unit}: this recording drops {len(gone)} of {plural(len(old), 'recorded call')}, e.g. "
+              f"{kind.describe(gone[0])}; a port that breaks on them now passes. Keep them in the inputs unless they are wrong")
     return 0
 
 
@@ -180,25 +222,48 @@ def cmd_verify(root: Path, cfg: dict, args) -> int:
         ratio = header["elapsed_ns"] / elapsed
         per_case = lambda ns: f"{ns / len(cases) / 1000:.1f} µs/case"  # noqa: E731
         speed = f"; time in calls {per_case(elapsed)} vs source {per_case(header['elapsed_ns'])} ({ratio:.1f}x)"
-    print(f"chief: {label} matches all {len(cases)} recorded cases{speed}")
+    print(f"chief: {label} matches all {plural(len(cases), 'recorded case')}{speed}")
     if not args.impl:
         (unit_dir(root, args.unit) / "verified.json").write_text(json.dumps(verify_stamp(root, unit), indent=2) + "\n")
     return 0
+
+
+def unrecorded(root: Path, cfg: dict, units: dict) -> list:
+    """Units whose inputs hold calls their recorded cases do not, e.g. after `chief capture`. A warning in 0.4.x:
+    failing on it could turn a green gate red."""
+    out = []
+    for name, u in units.items():
+        _, cases = load_cases(root, name)
+        if not cases or todo_markers(u):
+            continue  # pending() reports both
+        kind = get_kind(u)
+        try:
+            calls = kind.calls(root, cfg, u)
+        except ChiefError:
+            continue
+        have = {json.dumps(c["call"], sort_keys=True) for c in cases}
+        new = [c for c in calls if json.dumps(c, sort_keys=True) not in have]
+        if new:
+            out.append(f"{name}: {plural(len(new), 'input')} not recorded yet, e.g. {kind.describe(new[0])}; "
+                       f"run `chief record {name}`")
+    return out
 
 
 def cmd_status(root: Path, cfg: dict, args) -> int:
     units = all_units(root)
     for name, u in units.items():
         _, cases = load_cases(root, name)
-        print(f"  {name}: {label_of(u, 'source')} -> {label_of(u, 'target')} ({len(cases)} cases)")
+        print(f"  {name}: {label_of(u, 'source')} -> {label_of(u, 'target')} ({plural(len(cases), 'case')})")
     problems = pending(root, cfg)
     for p in problems:
         print(f"  pending: {p}")
+    for w in unrecorded(root, cfg, units):
+        print(f"  warn: {w}")
     plan = load_plan(root)
     if plan:
         print(progress(root, cfg, plan))
     state = f"{len(problems)} pending" if problems else "all clear"
-    print(f"chief: {cfg['canonical']} is canonical; {len(units)} units; {state}")
+    print(f"chief: {cfg['canonical']} is canonical; {plural(len(units), 'unit')}; {state}")
     return 1 if problems else 0
 
 
@@ -206,7 +271,7 @@ def cmd_gate(root: Path, cfg: dict, args) -> int:
     fails = pending(root, cfg, check_stamps=False)
     units = all_units(root)
     for name, u in units.items():
-        _, cases = load_cases(root, name)
+        header, cases = load_cases(root, name)
         kind = get_kind(u)
         src, dst = label_of(u, "source"), label_of(u, "target")
         calls = [c["call"] for c in cases]
@@ -214,14 +279,22 @@ def cmd_gate(root: Path, cfg: dict, args) -> int:
         try:
             if not cases:
                 continue  # already reported by pending()
-            side_hash(root, u, "source"), side_hash(root, u, "target")
+            source_hash, _ = side_hash(root, u, "source"), side_hash(root, u, "target")
         except ChiefError:
             continue  # missing files already reported by pending()
+        if stale(root, name, u, header, source_hash):
+            continue  # pending() already said to re-record; replaying old cases would only repeat it
         try:
             honest, _ = kind.run(root, cfg, u, "source", calls)
+            down = next((r["err"] for r in honest if r.get("err") in STARTUP_FIX), None)
+            if down:  # never recorded (cmd_record refuses it), so the source cannot run on this machine
+                fails.append(f"{name}: the source did not run ({down}); {STARTUP_FIX[down]}")
+                continue
             bad = diff(cases, honest, cmp)
             if bad:
-                fails.append(f"{name}: recorded cases no longer match {src} (record with `chief record`, never by hand)\n"
+                fails.append(f"{name}: recorded cases no longer match {src}, which has not changed since its cases were "
+                             "recorded: cases.jsonl was edited (record with `chief record`, never by hand), the code is "
+                             "nondeterministic, or this machine runs it differently (dependency versions, OS)\n"
                              + report_mismatches(bad, len(cases), src, 3, kind.describe, kind.name_of, cmp))
                 continue
             missing = kind.coverage(root, cfg, u, cases)
@@ -234,7 +307,7 @@ def cmd_gate(root: Path, cfg: dict, args) -> int:
             if bad:
                 fails.append(report_mismatches(bad, len(cases), f"{name}: {dst}", 5, kind.describe, kind.name_of, cmp))
             else:
-                print(f"  pass: {name} ({len(cases)} cases" + (f"; skips {', '.join(skip)})" if skip else ")"))
+                print(f"  pass: {name} ({plural(len(cases), 'case')}" + (f"; skips {', '.join(skip)})" if skip else ")"))
                 thin = never_succeed(kind, cases)
                 if thin:  # a warning for now: failing on it could turn a green gate red
                     print(f"  warn: {name}: every recorded case of {', '.join(thin)} fails, so the success path never "
@@ -249,10 +322,12 @@ def cmd_gate(root: Path, cfg: dict, args) -> int:
             fails.append(f"{cfg['canonical']} tests failed: {lang['test']}\n{tail(proc.stderr + proc.stdout)}")
     for f in fails:
         print(f"  FAIL {f}")
+    for w in unrecorded(root, cfg, units):
+        print(f"  warn: {w}")
     plan = load_plan(root)
     if plan:
         print(progress(root, cfg, plan))
-    print(f"chief gate: {'FAIL' if fails else 'pass'} ({len(units)} units, {len(fails)} problems)")
+    print(f"chief gate: {'FAIL' if fails else 'pass'} ({plural(len(units), 'unit')}, {plural(len(fails), 'problem')})")
     return 1 if fails else 0
 
 
@@ -286,7 +361,7 @@ def cmd_plan(root: Path, cfg: dict, args) -> int:
     plan = build_plan(root, cfg, old, edges)
     if not args.dry_run:
         path.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
-    print(summary(plan, wrote=not args.dry_run))
+    print(summary(plan, wrote=not args.dry_run, live=live_status(root, cfg, plan)))
     if args.apply:
         created = apply_plan(root, cfg, plan)
         print(f"created {len(created)} units: {', '.join(created) or '(none)'}")
@@ -379,7 +454,7 @@ def cmd_impact(root: Path, cfg: dict, args) -> int:
         for r in rows:
             name = r["unit"] if r["unit"] in migrated else f"{r['unit']} (planned)"
             print(f"{name}  <- " + (r["reason"] if len(r["path"]) == 1 else " <- ".join(r["path"])))
-        print(f"{len(rows)} units re-verify")
+        print(f"{plural(len(rows), 'unit')} re-verify")
     return 0
 
 
@@ -409,7 +484,9 @@ def cmd_exempt(root: Path, cfg: dict, args) -> int:
     who = None
     if args.approve:
         name = subprocess.run(["git", "config", "user.name"], cwd=root, capture_output=True, text=True).stdout.strip()
-        who = name or os.environ.get("USER") or "unknown"
+        who = name or os.environ.get("USER")
+        if not who:  # an approval names a person; "unknown" would sign for nobody
+            raise ChiefError('an approval carries your name; set it with `git config user.name "Your Name"` and run again')
     docs: dict = {}  # json file -> parsed content, written once every argument checks out
     done = []
     for f in args.paths:

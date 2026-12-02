@@ -83,12 +83,12 @@ Nobody has run the per-commit loop over a real repo's history yet, and chief has
 <summary><b>Other agents</b> (Codex, Cursor, Gemini CLI, Copilot and others via <code>npx skills</code>)</summary>
 
 ```sh
-npx skills add getmykhan/translator-in-chief
+npx skills add getmykhan/translator-in-chief -y --agent codex   # or cursor, gemini-cli, github-copilot
 git clone https://github.com/getmykhan/translator-in-chief ~/.translator-in-chief
 export PATH="$HOME/.translator-in-chief/bin:$PATH"   # puts `chief` on PATH
 ```
 
-You get the skills and the CLI. The Claude Code hooks don't apply, so lean on the CI gate and pre-commit below. Don't install both the plugin and `npx skills` into Claude Code, or every skill shows up twice.
+You get the skills and the CLI. The Claude Code hooks don't apply, so lean on the CI gate and pre-commit below. Name your agent with `--agent`: without it, `-y` installs into every agent it detects, Claude Code included, and next to the plugin every skill shows up twice.
 </details>
 
 <details>
@@ -105,6 +105,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable   # your canonical language's toolchain
       - uses: actions/setup-node@v7           # only if a source language is TypeScript or JavaScript
         with: { node-version: 24 }
+      - run: pip install -r requirements.txt  # whatever your source code imports: the gate runs it again
       - uses: getmykhan/translator-in-chief@v0
 ```
 </details>
@@ -116,10 +117,16 @@ jobs:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/getmykhan/translator-in-chief
-    rev: v0.4.1
+    rev: v0.4.2
     hooks:
       - id: chief-status   # fast: runs no code
       - id: chief-gate     # full replay, on pre-push
+```
+
+`chief-gate` runs at pre-push, which a plain `pre-commit install` skips. Install both hook types:
+
+```sh
+pre-commit install --hook-type pre-commit --hook-type pre-push
 ```
 </details>
 
@@ -140,6 +147,26 @@ Bring py/billing.py into the Rust crate.
 ```
 
 The agent should pick up `chief-translate` on its own, record cases, translate, and finish on a green `chief gate`.
+
+### Without an agent
+
+The same loop by hand, for `py/billing.py` into a Rust crate:
+
+```sh
+chief init --canonical rust --canonical-dir crate --sources py
+cargo new --lib crate --name canon   # `crate` is a Rust keyword, so name the package; the driver template imports canon
+chief add py/billing.py --target crate/src/billing.rs
+```
+
+`chief add` writes `.chief/units/billing/unit.json`, with one input spec per argument inferred from type hints, and an empty `inputs.jsonl` next to it. Then:
+
+1. Narrow the specs in `unit.json`. A float argument starts at `{"float": [-1000, 1000]}`, and most of those draws hit the source's error paths. Set the ranges your callers use.
+2. Add edge cases to `inputs.jsonl`, one call per line: `{"fn": "split_evenly", "args": [100, 3]}`. Or let your tests supply them: `chief capture billing -- pytest tests/`.
+3. `chief record billing` runs the source on every input and stores the answers.
+4. Port the module into `crate/src/billing.rs` and add `pub mod billing;` to `crate/src/lib.rs`. Once per crate, write the driver at `crate/examples/chief_driver.rs` from the [Rust driver guide](skills/chief-translate/references/rust-driver.md). For any language without a bundled driver, `chief add` prints its guide.
+5. `chief verify billing`, then `chief gate`.
+
+`examples/quickstart` holds this setup finished, with Python and TypeScript sources.
 
 ## What a run looks like
 
@@ -250,6 +277,8 @@ chief record UNIT      # run the source, store the answers
 chief verify UNIT      # replay them against the port
 chief gate             # the check CI runs
 ```
+
+The sources import FastAPI, PySpark, Airflow and PyTorch, and the gate runs them again, so install those first. `docker build -f docker/e2e.Dockerfile -t chief-polyglot:dev .` builds an image with every package and toolchain the example needs.
 
 `chief plan --apply` writes a unit dir for every planned unit, and the gate checks every unit dir in full, so commit one unit at a time. `chief impact FILE...` lists the units that re-verify when files change. `chief why UNIT` names what holds a unit up. An agent can propose an exemption but can't approve one: the gate stays red until a person signs it with `chief exempt FILE --approve`, and progress counts exempt units (`progress: 7/7 units migrated, 3 exempt`). The `chief-migrate` skill drives the loop for an agent, one commit per unit. CI builds an image with every toolchain, runs `chief gate` in `examples/polyglot`, and mutates one source file per kind to check that the gate fails on that unit and on everything that depends on it. Guides cover [web, databases, dataframes, Airflow and ML inference](skills/chief-translate/references/frameworks/).
 

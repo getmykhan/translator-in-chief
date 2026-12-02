@@ -79,6 +79,18 @@ def never_succeed(kind, cases: list) -> list:
     return [n for n, all_failed in seen.items() if all_failed]
 
 
+def stale(root: Path, name: str, unit: dict, header: dict, source_hash: str) -> str | None:
+    """Why the recorded cases are older than the source or a file it imports through the plan; None when current."""
+    src = ", ".join(patterns(unit, "source", assets=False))
+    if header.get("source_sha256") != source_hash:
+        return f"{name}: {src} changed since its cases were recorded; run `chief record {name}`"
+    moved = [f for f, h in (header.get("upstream") or {}).items() if not (root / f).is_file() or sha256(root / f) != h]
+    if moved:
+        return (f"{name}: {', '.join(moved[:3])} changed since its cases were recorded ({src} depends on it); "
+                f"run `chief record {name}`")
+    return None
+
+
 def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
     """Everything that blocks a merge without running any code."""
     units = all_units(root)
@@ -107,14 +119,8 @@ def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
             problems.append(f"{name}: source {src_label} is missing")
         elif not cases:
             problems.append(f"{name}: no recorded cases; run `chief record {name}`")
-        elif header.get("source_sha256") != source_hash:
-            problems.append(f"{name}: {src_label} changed since its cases were recorded; run `chief record {name}`")
-        else:
-            moved = [f for f, h in (header.get("upstream") or {}).items()
-                     if not (root / f).is_file() or sha256(root / f) != h]
-            if moved:
-                problems.append(f"{name}: {', '.join(moved[:3])} changed since its cases were recorded "
-                                f"({src_label} depends on it); run `chief record {name}`")
+        elif why := stale(root, name, u, header, source_hash):
+            problems.append(why)
         try:
             target_hash = side_hash(root, u, "target")
         except ChiefError:
