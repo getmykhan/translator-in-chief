@@ -15,14 +15,18 @@ import tempfile
 import time
 from pathlib import Path
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
 
+# How code_only reads a language's comments and strings. A language without one compares byte for byte.
+PY_SYNTAX = {"comment": "#", "strings": ['"', "'"], "long_strings": ['"""', "'''"]}
+JS_SYNTAX = {"comment": "//", "block_comment": ["/*", "*/"], "strings": ['"', "'"], "long_strings": ["`"]}
+
 LANGUAGES = {
-    "python": {"ext": [".py"], "driver": "python3 {chief}/drivers/python_driver.py {file}"},
-    "typescript": {"ext": [".ts", ".mts"], "driver": "node {chief}/drivers/node_driver.mjs {file}"},
-    "javascript": {"ext": [".js", ".mjs"], "driver": "node {chief}/drivers/node_driver.mjs {file}"},
+    "python": {"ext": [".py"], "driver": "python3 {chief}/drivers/python_driver.py {file}", "syntax": PY_SYNTAX},
+    "typescript": {"ext": [".ts", ".mts"], "driver": "node {chief}/drivers/node_driver.mjs {file}", "syntax": JS_SYNTAX},
+    "javascript": {"ext": [".js", ".mjs"], "driver": "node {chief}/drivers/node_driver.mjs {file}", "syntax": JS_SYNTAX},
     "rust": {
         "ext": [".rs"],
         "build": "cargo build --quiet --release",
@@ -135,6 +139,70 @@ def combined_hash(unit: dict, pairs: list) -> str:
 
 def side_hash(root: Path, unit: dict, side: str) -> str:
     return combined_hash(unit, [(f.relative_to(root).as_posix(), sha256(f)) for f in unit_files(root, unit, side)])
+
+
+def code_only(text: str, syntax: dict) -> str | None:
+    """`text` without its comments, blank lines and line-end spaces, read by a language's `syntax` entry; strings stay
+    exactly as written. None when the text does not read cleanly (a one-line string open at a line end, a block comment
+    never closed, brackets that do not pair), so a misreading never hides a change."""
+    line, (start, end) = syntax.get("comment"), syntax.get("block_comment") or (None, None)
+    longs = list(syntax.get("long_strings", []))
+    quotes = sorted(longs + list(syntax.get("strings", [])), key=len, reverse=True)
+    out, brackets, i, n = [], [], 0, len(text)
+
+    def newline():  # code whitespace sits in out one character at a time; a string ends in its quote
+        while out and out[-1] in (" ", "\t"):
+            out.pop()
+        if out and out[-1] != "\n":
+            out.append("\n")
+
+    while i < n:
+        c = text[i]
+        if line and text.startswith(line, i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif start and text.startswith(start, i):
+            j = text.find(end, i + len(start))
+            if j < 0:
+                return None
+            for _ in range(text.count("\n", i, j)):
+                newline()
+            i = j + len(end)
+        elif q := next((q for q in quotes if text.startswith(q, i)), None):
+            j = i + len(q)
+            while not text.startswith(q, j):
+                if j >= n or (text[j] == "\n" and q not in longs):
+                    return None
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + len(q)])
+            i = j + len(q)
+        elif c == "\n":
+            newline()
+            i += 1
+        else:
+            if c in "([{":
+                brackets.append(c)
+            elif c in ")]}" and (not brackets or "([{".index(brackets.pop()) != ")]}".index(c)):
+                return None
+            step = 2 if c == "\\" else 1  # an escape in code (a line join, \/ in a regex) is never a comment
+            out.append(text[i:i + step])
+            i += step
+    return None if brackets else "".join(out).rstrip()
+
+
+def same_code(cfg: dict, rel: str, old: bytes | None, new: bytes | None) -> bool:
+    """Two versions of a file hold the same code: the same bytes, or, for a language with a `syntax` entry, text that
+    differs only in comments, blank lines and line-end spaces."""
+    if old == new:
+        return True
+    syntax = (lang_of(cfg, rel) or {}).get("syntax")
+    if old is None or new is None or not syntax:
+        return False
+    try:
+        a, b = code_only(old.decode(), syntax), code_only(new.decode(), syntax)
+    except UnicodeDecodeError:
+        return False
+    return a is not None and a == b
 
 
 def recorded_version(root: Path, unit: dict, want: str) -> dict | None:

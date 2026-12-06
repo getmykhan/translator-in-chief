@@ -28,6 +28,7 @@ from chieflib.core import (
     plural,
     recorded_version,
     run_shell,
+    same_code,
     shadow_tree,
     side_hash,
     tail,
@@ -146,11 +147,9 @@ UNSHOWN = ("no recorded input answers differently from the version recorded befo
            "the change would still pass")
 
 
-def shown_change(root: Path, cfg: dict, unit: dict, since: str, calls: list, results: list) -> list | None:
-    """Calls the source version with hash `since` answers differently from the source now; None when git lacks it."""
-    old = recorded_version(root, unit, since)
-    if old is None:
-        return None
+def shown_change(root: Path, cfg: dict, unit: dict, old: dict, calls: list, results: list) -> list | None:
+    """Calls the source version `old` (see recorded_version) answers differently from the source now; None when that
+    version does not run here."""
     with tempfile.TemporaryDirectory() as tmp:
         try:
             before, _ = get_kind(unit).run(shadow_tree(root, old, Path(tmp) / "repo"), cfg, unit, "source", calls)
@@ -206,10 +205,14 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
     if old_header.get("same") and old_header.get("source_sha256") == header["$chief"]["source_sha256"]:
         header["$chief"]["same"] = old_header["same"]  # the gate names it until the source changes again
     if old and since and since != header["$chief"]["source_sha256"]:  # the source changed: does an input show it?
-        shown = shown_change(root, cfg, unit, since, calls, results)
-        if shown is None:
+        before = recorded_version(root, unit, since)
+        if before is None:
             print(f"chief: the version of {src} the last recording came from is not in git, so chief cannot check that "
                   "an input shows the change; commit the source together with its cases")
+        elif all(same_code(cfg, rel, data, (root / rel).read_bytes()) for rel, data in before.items()):
+            print(f"chief: {src} changed only in comments or blank lines since the last recording; nothing to show")
+        elif (shown := shown_change(root, cfg, unit, before, calls, results)) is None:
+            pass  # that version did not run here; shown_change said so
         elif shown:
             print(f"chief: {plural(len(shown), 'input')} answer{'s' if len(shown) == 1 else ''} differently from the "
                   f"version recorded before, e.g. {kind.describe(shown[0])}")
