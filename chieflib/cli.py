@@ -42,7 +42,7 @@ from chieflib.graph import impact, live_status, lock_ecosystem, render_map, unde
 from chieflib.hooks import cmd_hook
 from chieflib.kinds import get_kind
 from chieflib.plan import apply_plan, block_unit, build_plan, next_unit, progress, summary
-from chieflib.specs import stretch
+from chieflib.specs import TWISTS, literals, stretch, twists
 from chieflib.values import diff, report_mismatches, same_answer, short
 
 
@@ -147,17 +147,42 @@ UNSHOWN = ("no recorded input answers differently from the version recorded befo
            "the change would still pass")
 
 
-def shown_change(root: Path, cfg: dict, unit: dict, old: dict, calls: list, results: list) -> list | None:
-    """Calls the source version `old` (see recorded_version) answers differently from the source now; None when that
-    version does not run here."""
+def added_literals(root: Path, old: dict) -> tuple[set, set]:
+    """Numbers and strings the source holds now that the version `old` (see recorded_version) did not."""
+    was = literals(data.decode(errors="replace") for data in old.values() if data)
+    now = literals((root / rel).read_text(errors="replace") for rel in old)
+    return now[0] - was[0], now[1] - was[1]
+
+
+def shown_change(root: Path, cfg: dict, unit: dict, old: dict, calls: list, results: list) -> tuple | None:
+    """How the source version `old` (see recorded_version) answers differently from the source now: (recorded calls
+    that do, new calls that do, their answers now). The new calls come from specs.twists, tried only when no recorded
+    call shows the change, and each must answer the same way twice on both versions. None when `old` does not run."""
+    kind, cmp = get_kind(unit), unit.get("compare", {})
+    differ = lambda cs, a, b: [i for i, (c, x, y) in enumerate(zip(cs, a, b)) if not same_answer(c, x, y, cmp)]  # noqa: E731
     with tempfile.TemporaryDirectory() as tmp:
+        then = shadow_tree(root, old, Path(tmp) / "repo")
         try:
-            before, _ = get_kind(unit).run(shadow_tree(root, old, Path(tmp) / "repo"), cfg, unit, "source", calls)
+            before, _ = kind.run(then, cfg, unit, "source", calls)
         except ChiefError as e:
             print(f"chief: the version recorded before did not run here ({tail(str(e), 1)}); skipping the change check")
             return None
-    cmp = unit.get("compare", {})
-    return [c for c, a, b in zip(calls, before, results) if not same_answer(c, a, b, cmp)]
+        shown = [calls[i] for i in differ(calls, before, results)]
+        tries = [] if shown else twists(calls, *added_literals(root, old), kind.name_of, min(TWISTS, 2 * len(calls)))
+        if not tries:
+            return shown, [], []
+        try:
+            a, _ = kind.run(then, cfg, unit, "source", tries)
+            b, _ = kind.run(root, cfg, unit, "source", tries)
+            idx = differ(tries, a, b)
+            hits = [tries[i] for i in idx]
+            a2, _ = kind.run(then, cfg, unit, "source", hits) if hits else ([], None)
+            b2, _ = kind.run(root, cfg, unit, "source", hits) if hits else ([], None)
+        except ChiefError:  # a twisted call that stops a run shows nothing either way
+            return [], [], []
+    keep = [k for k in differ(hits, a2, b2)
+            if same_answer(hits[k], a[idx[k]], a2[k], cmp) and same_answer(hits[k], b[idx[k]], b2[k], cmp)]
+    return [], [hits[k] for k in keep], [b[idx[k]] for k in keep]
 
 
 def cmd_record(root: Path, cfg: dict, args) -> int:
@@ -211,11 +236,17 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
                   "an input shows the change; commit the source together with its cases")
         elif all(same_code(cfg, rel, data, (root / rel).read_bytes()) for rel, data in before.items()):
             print(f"chief: {src} changed only in comments or blank lines since the last recording; nothing to show")
-        elif (shown := shown_change(root, cfg, unit, before, calls, results)) is None:
+        elif (change := shown_change(root, cfg, unit, before, calls, results)) is None:
             pass  # that version did not run here; shown_change said so
-        elif shown:
+        elif shown := change[0]:
             print(f"chief: {plural(len(shown), 'input')} answer{'s' if len(shown) == 1 else ''} differently from the "
                   f"version recorded before, e.g. {kind.describe(shown[0])}")
+        elif found := change[1]:
+            calls, results = calls + found, results + change[2]
+            one = len(found) == 1
+            print("chief: no recorded input answers differently from the version recorded before, but chief found "
+                  f"{plural(len(found), 'new input')} that {'does' if one else 'do'}, e.g. {kind.describe(found[0])}; "
+                  f"recorded {'it' if one else 'them'}" + ("; --same does not apply" if getattr(args, "same", False) else ""))
         elif getattr(args, "same", False):
             header["$chief"]["same"] = since
             print("chief: no input answers differently from the version recorded before; recorded as the same behavior, "

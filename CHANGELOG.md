@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- When no recorded input shows a source change, `chief record` looks for one itself. It tries up to 2,000 calls that each move one value of a recorded call: a space before, after or inside a string, a number one up or down, or a string or number the change added. Calls that answer differently on the old and new source, the same way on a second run, join the recorded cases, and `--same` does not apply to that change.
+
 ## [0.5.1] - 2026-12-06
 
 ### Fixed

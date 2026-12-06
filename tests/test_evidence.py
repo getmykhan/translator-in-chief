@@ -1,6 +1,7 @@
 """A changed source needs an input that shows the change. chief runs the version the last recording came from (found
 in git by its hash) on the same inputs; when none answers differently, a port that never picked up the change would
-still pass, so the gate fails until an input shows it or someone says the behavior did not change (--same)."""
+still pass. chief then tries calls one value away from the recorded ones; if none answers differently either, the
+gate fails until an input shows the change or someone says the behavior did not change (--same)."""
 from __future__ import annotations
 
 import json
@@ -10,10 +11,11 @@ import unittest
 
 from test_finalwave import Repo
 
-from chieflib import core
+from chieflib import core, specs
 
 SRC = "def f(x: int) -> int:\n    return x + 1\n"
 HIDDEN = "def f(x: int) -> int:\n    return x + 1 if x < 50 else x + 2\n"  # differs only past the spec's range
+UNREACHABLE = "def f(x: int) -> int:\n    return x + 1 if x * x != 1369 else 0\n"  # differs at 37 alone
 REFACTOR = "def f(x: int) -> int:\n    return 1 + x\n"
 VISIBLE = "def f(x: int) -> int:\n    return x + 2\n"
 COMMENTED = "# adds one\ndef f(x: int) -> int:\n\n    return x + 1  # the same sum\n"
@@ -94,14 +96,14 @@ class EvidenceTest(Repo):
         return self.chief(self.root, "gate").stdout
 
     def test_a_change_no_input_shows_fails_the_gate(self):
-        self.change(HIDDEN)
+        self.change(UNREACHABLE)
         self.assertIn(f"a: py/a.py changed, but {UNSHOWN}", self.gate())
 
     def test_an_input_that_shows_it_clears_it(self):
-        self.change(HIDDEN)
-        (core.unit_dir(self.root, "a") / "inputs.jsonl").write_text('{"fn": "f", "args": [60]}\n')
+        self.change(UNREACHABLE)
+        (core.unit_dir(self.root, "a") / "inputs.jsonl").write_text('{"fn": "f", "args": [37]}\n')
         out = self.chief(self.root, "record", "a").stdout
-        self.assertIn("1 input answers differently from the version recorded before, e.g. f[60]", out)
+        self.assertIn("1 input answers differently from the version recorded before, e.g. f[37]", out)
         self.assertNotIn(UNSHOWN, self.gate())
 
     def test_same_says_behavior_did_not_change(self):
@@ -122,6 +124,21 @@ class EvidenceTest(Repo):
         self.change(VISIBLE)
         self.chief(self.root, "verify", "a")
         self.assertNotIn("--same", self.gate())
+
+    def test_chief_finds_an_input_one_value_away(self):  # 50 is new in the source; 50 and 51 now answer differently
+        out = self.change(HIDDEN)
+        self.assertIn("chief found 2 new inputs that do", out)
+        recorded = [json.loads(line)["call"] for line in
+                    (core.unit_dir(self.root, "a") / "cases.jsonl").read_text().splitlines()[1:]]
+        self.assertIn({"fn": "f", "args": [50]}, recorded)
+        self.assertIn({"fn": "f", "args": [51]}, recorded)
+        self.assertNotIn(UNSHOWN, self.gate())
+
+    def test_same_does_not_cover_a_change_chief_finds(self):
+        out = self.change(HIDDEN, "--same")
+        self.assertIn("--same does not apply", out)
+        self.chief(self.root, "verify", "a")
+        self.assertNotIn("declared unchanged", self.gate())
 
     def test_a_comment_only_change_needs_no_evidence(self):
         out = self.change(COMMENTED)
@@ -148,3 +165,24 @@ class EvidenceTest(Repo):
         self.assertEqual((self.root / "py/a.py").read_text(), HIDDEN)
         self.assertEqual(subprocess.run(["git", "status", "--porcelain", "--", "py", "port"], cwd=self.root,
                                         capture_output=True, text=True).stdout.split(), ["M", "py/a.py"])
+
+
+class TwistTest(unittest.TestCase):
+    """Calls one value away from a recorded one: the call's function and shape stay, one value moves."""
+
+    def test_each_twist_moves_one_value(self):
+        call = {"fn": "f", "args": ["a b", 3, True]}
+        out = specs.twists([call], {50}, {"release"}, lambda c: c["fn"], cap=100)
+        for want in (" a b", "a b ", "a  b", "a\tb", "release"):
+            self.assertIn({"fn": "f", "args": [want, 3, True]}, out)
+        for want in (2, 4, 49, 50, 51):
+            self.assertIn({"fn": "f", "args": ["a b", want, True]}, out)
+        self.assertNotIn(call, out)
+        self.assertTrue(all(c["fn"] == "f" and c["args"][2] is True for c in out))
+
+    def test_twists_stop_at_the_cap_and_repeat_for_the_same_calls(self):
+        calls = [{"fn": n, "args": [i, "x"]} for n in "fg" for i in range(50)]
+        one = specs.twists(calls, set(), set(), lambda c: c["fn"], cap=30)
+        self.assertEqual(len(one), 30)
+        self.assertEqual({c["fn"] for c in one}, {"f", "g"})
+        self.assertEqual(one, specs.twists(calls, set(), set(), lambda c: c["fn"], cap=30))
