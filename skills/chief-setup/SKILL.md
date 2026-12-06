@@ -36,7 +36,7 @@ Make a repo a Translator in Chief repo: one canonical language that ships, any n
      ```yaml
      repos:
        - repo: https://github.com/getmykhan/translator-in-chief
-         rev: v0.5.0
+         rev: v0.5.1
          hooks: [{ id: chief-status }]
      ```
 8. **CI image for heavy stacks.** Spark, Airflow and torch units run in the image built from `docker/e2e.Dockerfile`; use it as the CI job's container.
@@ -49,6 +49,6 @@ Make a repo a Translator in Chief repo: one canonical language that ships, any n
 | `canonical` | language every unit ends up in |
 | `sources` | directories `chief plan` groups into units. The gate checks source-language code in the whole repo: a file outside `sources` fails until a person approves an exemption, so leaving a folder out never waives it |
 | `exempt` | glob → `{"why", "approved_by", "approved_on"}`; matching files may stay in their language. A bare reason string is a proposal and keeps the gate red |
-| `languages.<name>` | `ext` list, `driver` command, optional `build`, `test`, `cwd`; `{file}`, `{unit}`, `{root}`, `{chief}`, `{cwd}` (the language's folder) are filled in; the driver runs from the original code's folder |
+| `languages.<name>` | `ext` list, `driver` command, optional `build`, `test`, `cwd`, `syntax`; `{file}`, `{unit}`, `{root}`, `{chief}`, `{cwd}` (the language's folder) are filled in; the driver runs from the original code's folder. `syntax` (`comment`, `block_comment`, `strings`, `long_strings`) lets `chief record` see that an edit touched only comments or blank lines; Python, JavaScript and TypeScript have one built in |
 | `block_stop` | `false` stops the Claude Code Stop hook from holding a session open while the gate is red (default `true`) |
 | `timeout` | seconds per build or driver run (default 600) |

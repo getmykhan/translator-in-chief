@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-06
+
+### Fixed
+
+- `chief record` no longer asks for an input that shows the change, or for `--same`, when a source changed only in comments, blank lines or spaces at line ends. Python, JavaScript and TypeScript sources read this way; strings stay as written, so a changed docstring or template still counts. A language you add under `languages` can do the same with a `syntax` entry; without one, chief compares the files byte for byte.
+- When the version a recording came from fails to run, `chief record` no longer also says git lacks it.
+
 ## [0.5.0] - 2026-12-02
 
 Upgrading: a port's driver now runs from the original code's folder. A custom language whose `driver` reaches its files with a relative path (`./chief_driver`, `cabal run`) needs `{cwd}` instead, as in the driver guides. A command, service or workflow unit with `target_cwd` set apart from `source_cwd` now fails the gate until both name the same folder. `chief gate` and `chief status` now fail a unit whose inputs hold calls its cases do not (0.4.2 printed a `warn:` line), and a unit whose every case of some function fails, and the new literal inputs count: run `chief record` on each unit they name. A source change that no recorded input shows now fails the gate too; add an input that shows it, or `chief record UNIT --same` for a refactor. Code in the source language outside `sources` now fails the gate: add its folder to `sources`, or have a person approve an exemption (`chief exempt 'bin/*' --why TEXT`, then `--approve`).

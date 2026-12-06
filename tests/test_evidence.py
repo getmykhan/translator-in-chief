@@ -16,7 +16,53 @@ SRC = "def f(x: int) -> int:\n    return x + 1\n"
 HIDDEN = "def f(x: int) -> int:\n    return x + 1 if x < 50 else x + 2\n"  # differs only past the spec's range
 REFACTOR = "def f(x: int) -> int:\n    return 1 + x\n"
 VISIBLE = "def f(x: int) -> int:\n    return x + 2\n"
+COMMENTED = "# adds one\ndef f(x: int) -> int:\n\n    return x + 1  # the same sum\n"
+DOCSTRING = 'def f(x: int) -> int:\n    """Adds one."""\n    return x + 1\n'
 UNSHOWN = "no recorded input answers differently"
+
+
+class CodeOnlyTest(unittest.TestCase):
+    """Comments, blank lines and line-end spaces drop out; strings and everything else stay as written."""
+
+    def same(self, lang, a, b):
+        syntax = core.LANGUAGES[lang]["syntax"]
+        x, y = core.code_only(a, syntax), core.code_only(b, syntax)
+        return x is not None and x == y
+
+    def test_python_comments_and_blank_lines_drop(self):
+        self.assertTrue(self.same("python", "x = 1\ny = 2\n", "# set x\nx = 1  # one\n\n\ny = 2\n"))
+
+    def test_a_hash_inside_a_string_is_text(self):
+        self.assertFalse(self.same("python", 'x = "a#b"\n', 'x = "a#c"\n'))
+
+    def test_a_long_string_stays_as_written(self):
+        self.assertFalse(self.same("python", 'x = """a\n\n# b\n"""\n', 'x = """a\n# b\n"""\n'))
+        self.assertFalse(self.same("python", 'x = """a  \n"""\n', 'x = """a\n"""\n'))
+
+    def test_indentation_is_code(self):
+        self.assertFalse(self.same("python", "if a:\n    b()\nc()\n", "if a:\n    b()\n    c()\n"))
+
+    def test_javascript_comments_drop(self):
+        self.assertTrue(self.same("javascript", "const a = 1\n", "/** doc\n * more */\nconst a = 1 // one\n"))
+
+    def test_slashes_inside_strings_and_templates_are_text(self):
+        self.assertFalse(self.same("javascript", "u = 'http://a'\n", "u = 'http://b'\n"))
+        self.assertFalse(self.same("typescript", "t = `a\n// b`\n", "t = `a\n// c`\n"))
+
+    def test_escaped_slashes_in_a_regex_do_not_start_a_comment(self):
+        self.assertFalse(self.same("javascript", "r = /a\\/\\//.test(x)\n", "r = /a\\/\\//.test(y)\n"))
+
+    def test_text_that_does_not_read_cleanly_gives_none(self):
+        js, py = core.LANGUAGES["javascript"]["syntax"], core.LANGUAGES["python"]["syntax"]
+        self.assertIsNone(core.code_only("r = /[//]/.test(x)\n", js))  # read as a comment, the [ stays open
+        self.assertIsNone(core.code_only("s = 'open\n", py))
+        self.assertIsNone(core.code_only("/* never closed\n", js))
+
+    def test_a_file_without_a_syntax_entry_must_match_byte_for_byte(self):
+        cfg = {"languages": core.LANGUAGES}
+        self.assertFalse(core.same_code(cfg, "src/a.rs", b"fn a() {}\n", b"// a\nfn a() {}\n"))
+        self.assertTrue(core.same_code(cfg, "src/a.py", b"a()\n", b"# a\na()\n"))
+        self.assertFalse(core.same_code(cfg, "src/a.py", None, b"a()\n"))
 
 
 @unittest.skipUnless(shutil.which("git"), "git not installed")
@@ -76,6 +122,15 @@ class EvidenceTest(Repo):
         self.change(VISIBLE)
         self.chief(self.root, "verify", "a")
         self.assertNotIn("--same", self.gate())
+
+    def test_a_comment_only_change_needs_no_evidence(self):
+        out = self.change(COMMENTED)
+        self.assertIn("py/a.py changed only in comments or blank lines", out)
+        self.assertNotIn(UNSHOWN, self.gate())
+
+    def test_a_new_docstring_still_needs_evidence(self):  # a program can read its own docstrings
+        self.change(DOCSTRING)
+        self.assertIn(UNSHOWN, self.gate())
 
     def test_a_change_the_inputs_show_needs_nothing_more(self):
         out = self.change(VISIBLE)
