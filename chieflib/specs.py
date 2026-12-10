@@ -186,6 +186,59 @@ def stretch(api: dict, texts) -> dict:
     return out
 
 
+TWISTS = 2000  # ponytail: cap on calls one change check tries; raise it if changes hide deeper than one value
+TWIST_BASES = 50  # recorded calls per function that get twisted
+NAMES = {"fn", "new", "name", "method", "route", "headers"}  # what a call targets, not the data it sends
+
+
+def twists(calls: list, nums: set, strs: set, name_of, cap: int = TWISTS) -> list:
+    """Calls one value away from recorded ones, to find an input that shows a source change no recorded input shows.
+    A string gains a space before or after, a doubled or tabbed inner space, or becomes a string the change added; a
+    number moves one up or down, or lands on or next to a number the change added. Each copy moves one value and
+    keeps the call's function and shape. Functions take turns up to `cap`; the same calls always give the same list."""
+    def moved(v) -> list:
+        if isinstance(v, bool):
+            return []
+        if isinstance(v, str):
+            return [" " + v, v + " ", *([v.replace(" ", "  "), v.replace(" ", "\t")] if " " in v else []), *strs]
+        if isinstance(v, (int, float)):
+            return [v - 1, v + 1, *(type(v)(n + d) for n in nums for d in (-1, 0, 1))]
+        return []
+
+    def copies(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k not in NAMES:
+                    yield from ({**node, k: w} for w in copies(v))
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                yield from (node[:i] + [w] + node[i + 1:] for w in copies(v))
+        else:
+            yield from moved(node)
+
+    r = random.Random("twists")
+    groups: dict = {}
+    for c in calls:
+        groups.setdefault(str(name_of(c)), []).append(c)
+    pools = []
+    for name in sorted(groups):
+        pool = [w for c in r.sample(groups[name], min(TWIST_BASES, len(groups[name]))) for w in copies(c)]
+        r.shuffle(pool)
+        pools.append(pool)
+    seen = {json.dumps(c, sort_keys=True) for c in calls}
+    out: list = []
+    while len(out) < cap and any(pools):
+        for pool in pools:
+            while pool and len(out) < cap:
+                w = pool.pop()
+                key = json.dumps(w, sort_keys=True)
+                if key not in seen:
+                    seen.add(key)
+                    out.append(w)
+                    break
+    return out
+
+
 def dedupe(calls: list) -> list:
     seen, out = set(), []
     for c in calls:

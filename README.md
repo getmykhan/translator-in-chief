@@ -47,7 +47,7 @@ If a wrong port passes the gate, chief has a bug, so report it. When every recor
 
 ## Status
 
-Chief is at 0.5, and it's early. Here is what it has been tested on:
+Chief is at 0.6, and it's early. Here is what it has been tested on:
 
 - **In CI on every push:** the quickstart, and `examples/polyglot`, six teams landing in one Rust crate. An end-to-end test changes one source per unit kind and expects the gate to fail on that unit and on everything that depends on it.
 - **The benchmark below:** nine single-file ports, with and without the plugin.
@@ -117,7 +117,7 @@ jobs:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/getmykhan/translator-in-chief
-    rev: v0.5.1
+    rev: v0.6.0
     hooks:
       - id: chief-status   # fast: runs no code
       - id: chief-gate     # full replay, on pre-push
