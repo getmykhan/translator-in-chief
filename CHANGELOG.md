@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
+Upgrading: nothing to change until a source changes. After that, `chief record` may find a call that answers differently where 0.5 asked for an input or `--same`; the call joins the recorded cases, so the port has to match it before the gate passes.
+
 ### Changed
 
 - When no recorded input shows a source change, `chief record` looks for one itself. It tries up to 2,000 calls that each move one value of a recorded call: a space before, after or inside a string, a number one up or down, or a string or number the change added. Calls that answer differently on the old and new source, the same way on a second run, join the recorded cases, and `--same` does not apply to that change.
@@ -141,6 +145,8 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.6.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.0
+[0.5.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.5.1
 [0.5.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.5.0
 [0.4.2]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.2
 [0.4.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.4.1
