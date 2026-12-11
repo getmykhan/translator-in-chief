@@ -114,11 +114,13 @@ def edges(spec, nums: set, strs: set) -> list:
     return []
 
 
-def gen_calls(unit: dict, texts=()) -> list:
-    """Random calls from each api spec, plus calls at the edges the source text names (see `edges`)."""
+def gen_calls(unit: dict, texts=(), tests=()) -> list:
+    """Random calls from each api spec, plus calls at the edges the source text names (see `edges`), plus calls with
+    the values the team's tests pass (`tests`, blocks from `test_blocks`; see `typed_pool`)."""
     rand = unit.get("random", {})
     seed, count = rand.get("seed", 1), rand.get("count", 200)
     nums, strs = literals(texts)
+    tnums, tstrs = literals(tests)
     calls = []
     for name, fs in unit.get("api", {}).items():
         if name == "TODO" or "TODO" in json.dumps(fs):
@@ -137,13 +139,67 @@ def gen_calls(unit: dict, texts=()) -> list:
                 calls.append({"fn": name, "args": [gen(s, r) for s in fs.get("args", [])]})
         if texts and "methods" not in fs and fs.get("count", count):  # count 0 turns off every generated call
             calls += edge_calls(name, fs.get("args", []), nums, strs, random.Random(f"{seed}:{name}:edges"))
+        if tests and "methods" not in fs and fs.get("count", count):
+            calls += edge_calls(name, fs.get("args", []), tnums, tstrs, random.Random(f"{seed}:{name}:tests"), typed_pool)
     return calls
 
 
-def edge_calls(name: str, specs: list, nums: set, strs: set, r: random.Random) -> list:
+def typed_pool(spec, nums: set, strs: set) -> list:
+    """Values from the team's tests for one argument, by type alone: strings where the spec takes a string (a str
+    spec, or an enum or oneof that holds one), numbers where it takes a number. The spec's own limits don't apply:
+    the tests pass these values on purpose, and the point is the inputs the spec's author didn't list."""
+    spec = {spec: None} if isinstance(spec, str) else spec
+    if "optional" in spec:
+        return typed_pool(spec["optional"], nums, strs)
+    out: set = set()
+    if "oneof" in spec:
+        for s in spec["oneof"]:
+            out |= set(typed_pool(s, nums, strs))
+    vals = spec.get("enum", [])
+    if "str" in spec or any(isinstance(v, str) for v in vals):
+        out |= strs
+    if "float" in spec or any(isinstance(v, float) for v in vals):
+        out |= nums
+    if "int" in spec or any(isinstance(v, int) and not isinstance(v, bool) for v in vals):
+        out |= {n for n in nums if isinstance(n, int)}
+    return sorted(out, key=lambda v: (isinstance(v, str), v))
+
+
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def test_blocks(text: str, names) -> str:
+    """The lines of a test file that sit with a mention of one of `names`. Plain text and indentation, so a test file
+    in any language reads the same way. A name matches a whole identifier in any case style (isBefore, is_before),
+    or, at four letters or more, part of one (TestIsBefore). A mention with lines indented under it keeps those
+    (describe "isBefore" $ ...); a mention without keeps the block around it (validator: 'isBefore', args: [...])."""
+    key = lambda s: s.replace("_", "").replace("-", "").lower()  # noqa: E731
+    keys = {key(n) for n in names if n}
+    lines = text.split("\n")
+    ind = lambda s: len(s) - len(s.lstrip())  # noqa: E731
+    keep: set = set()
+    for i, line in enumerate(lines):
+        toks = {key(t) for t in IDENT.findall(line)}
+        if not any(k == t or (len(k) >= 4 and k in t) for k in keys for t in toks):
+            continue
+        nxt = next((j for j in range(i + 1, len(lines)) if lines[j].strip()), None)
+        start = i
+        if ind(line) and not (nxt is not None and ind(lines[nxt]) > ind(line)):  # nothing under it: its block
+            while start > 0 and (not lines[start - 1].strip() or ind(lines[start - 1]) >= ind(line)):
+                start -= 1
+            start = max(start - 1, 0)
+        end = start + 1
+        while end < len(lines) and (not lines[end].strip() or ind(lines[end]) > ind(lines[start])):
+            end += 1
+        keep.update(range(start, end))
+    return "\n".join(lines[k] for k in sorted(keep))
+
+
+def edge_calls(name: str, specs: list, nums: set, strs: set, r: random.Random, pool=None) -> list:
     """Calls that cross each argument's literal edges with the others' (enum and bool values join in), so a
-    threshold on one argument meets a valid value on the next. Past EDGE_CALLS, a seeded sample of that product."""
-    found = [edges(spec, nums, strs) for spec in specs]
+    threshold on one argument meets a valid value on the next. Past EDGE_CALLS, a seeded sample of that product.
+    `pool` picks one argument's values (default `edges`; `typed_pool` for values from the team's tests)."""
+    found = [(pool or edges)(spec, nums, strs) for spec in specs]
     if not any(found):
         return []
     pools = [vals or choices(spec) or [RANDOM] for spec, vals in zip(specs, found)]

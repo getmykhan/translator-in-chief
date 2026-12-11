@@ -6,9 +6,9 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from chieflib.core import ChiefError, lang_of, read_jsonl, release_tmp, unit_dir, unit_files
+from chieflib.core import ChiefError, all_repo_files, is_test, lang_of, read_jsonl, release_tmp, unit_dir, unit_files
 from chieflib.drivers import list_api, run_driver
-from chieflib.specs import dedupe, gen_calls
+from chieflib.specs import dedupe, gen_calls, test_blocks
 from chieflib.values import describe
 from chieflib.world import World
 
@@ -26,8 +26,24 @@ def owner(root: Path, unit: dict, call: dict) -> Path | None:
 
 
 def calls(root: Path, cfg: dict, unit: dict) -> list:
-    texts = [f.read_text(errors="replace") for f in unit_files(root, unit, "source", assets=False)]
-    return dedupe(read_jsonl(unit_dir(root, unit["name"]) / "inputs.jsonl") + gen_calls(unit, texts))
+    own = unit_files(root, unit, "source", assets=False)
+    texts = [f.read_text(errors="replace") for f in own]
+    return dedupe(read_jsonl(unit_dir(root, unit["name"]) / "inputs.jsonl") + gen_calls(unit, texts, test_texts(root, unit, own)))
+
+
+def test_texts(root: Path, unit: dict, own: list) -> list:
+    """The parts of the team's test files, in any language, that name this unit's files or functions."""
+    names = {f.stem for f in own} | {n for n in unit.get("api", {}) if n not in ("default", "TODO")}
+    mine = {f.relative_to(root).as_posix() for f in own}
+    out = []
+    for rel in all_repo_files(root):
+        f = root / rel
+        if is_test(rel) and rel not in mine and not rel.startswith(".chief/") and f.stat().st_size < 2_000_000:
+            # ponytail: rereads every test file per unit; read them once per run if big repos get slow
+            text = test_blocks(f.read_text(errors="replace"), names)
+            if text:
+                out.append(text)
+    return out
 
 
 def run(root: Path, cfg: dict, unit: dict, side: str, calls: list, impl: Path | None = None) -> tuple[list, int | None]:
