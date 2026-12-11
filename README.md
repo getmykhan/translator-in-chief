@@ -20,7 +20,7 @@ Translator in Chief lets a polyglot team ship one codebase. Engineers keep writi
 /plugin install translator-in-chief@translator-in-chief
 ```
 
-## Proof: validator.js to Go
+## Case study: validator.js to Go
 
 An agent ported [validator.js](https://github.com/validatorjs/validator.js), 6,200 lines of JavaScript, to Go in 39 minutes with chief. Then it replayed the next nine months of upstream work, 34 commits, and kept the Go matching the JavaScript after every one for $8.78. The code, every commit and the CI gate live in [getmykhan/validator-js-to-go](https://github.com/getmykhan/validator-js-to-go).
 
@@ -81,7 +81,7 @@ Chief is at 0.6, and it's early. Here is what it has been tested on:
 
 - **In CI on every push:** the quickstart, and `examples/polyglot`, six teams landing in one Rust crate. An end-to-end test changes one source per unit kind and expects the gate to fail on that unit and on everything that depends on it.
 - **The benchmark below:** nine single-file ports, with and without the plugin.
-- **validator.js to Go:** 114 files ported and 34 upstream commits replayed, gate green after each ([above](#proof-validatorjs-to-go)).
+- **validator.js to Go:** 114 files ported and 34 upstream commits replayed, gate green after each ([above](#case-study-validatorjs-to-go)).
 - **Two whole-repo migrations** of a 3.7k-line open-source Flask app, one into Rust and one into Go. Each landed 14 or 15 units under 0.4's gate. The gate stayed red on the rest, and each failure named its reason.
 
 validator.js, at 6,200 lines of JavaScript, is the biggest repo chief has met so far. If you try chief on your own repo, [open an issue](https://github.com/getmykhan/translator-in-chief/issues) with what broke.
