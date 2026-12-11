@@ -148,7 +148,7 @@ jobs:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/getmykhan/translator-in-chief
-    rev: v0.6.0
+    rev: v0.6.1
     hooks:
       - id: chief-status   # fast: runs no code
       - id: chief-gate     # full replay, on pre-push

@@ -7,7 +7,9 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from test_finalwave import Repo
 
@@ -165,6 +167,58 @@ class EvidenceTest(Repo):
         self.assertEqual((self.root / "py/a.py").read_text(), HIDDEN)
         self.assertEqual(subprocess.run(["git", "status", "--porcelain", "--", "py", "port"], cwd=self.root,
                                         capture_output=True, text=True).stdout.split(), ["M", "py/a.py"])
+
+
+@unittest.skipUnless(shutil.which("git"), "git not installed")
+class ShadowTreeTest(unittest.TestCase):
+    """The version recorded before runs in a copy of the repo. Files git tracks are real copies there, so a runtime
+    that follows a symlink to its real path (Node does) still imports the old version; untracked folders stay links."""
+
+    def test_tracked_files_are_copies_and_untracked_folders_are_links(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name) / "repo"
+        for rel, text in {"src/a.js": "a", "src/b.js": "new", "tools/run.mjs": "r", "node_modules/m/index.js": "m",
+                          ".gitignore": "node_modules\n"}.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(text)
+        for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+            subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+        into = core.shadow_tree(root, {"src/b.js": b"old"}, Path(tmp.name) / "shadow")
+        self.assertFalse((into / "tools/run.mjs").is_symlink())
+        self.assertEqual((into / "tools/run.mjs").read_text(), "r")
+        self.assertFalse((into / "src/a.js").is_symlink())
+        self.assertEqual((into / "src/b.js").read_text(), "old")
+        self.assertTrue((into / "node_modules").is_symlink())
+        self.assertEqual((root / "src/b.js").read_text(), "new")
+
+
+@unittest.skipUnless(shutil.which("git") and shutil.which("node"), "git or node not installed")
+class NodeShadowTest(Repo):
+    """A command whose script imports the source by a relative path: Node resolves the script to its real path, and
+    the check must still run the version recorded before, not the source as it is now."""
+    canonical = "python"
+    sources = ["src"]
+
+    def test_a_script_that_imports_the_source_shows_the_change(self):
+        root, _ = self.repo({"src/a.mjs": "export const v = 1;\n",
+                             "tools/dump.mjs": "import { v } from '../src/a.mjs';\nconsole.log(JSON.stringify({ v }));\n",
+                             "port/a.py": "print('{\"v\": 1}')\n"})
+        d = core.unit_dir(root, "dump")
+        d.mkdir(parents=True)
+        (d / "unit.json").write_text(json.dumps({"kind": "command", "sources": ["src/a.mjs"], "target": "port/a.py",
+                                                 "run": {"source": "node tools/dump.mjs", "target": "python3 port/a.py"},
+                                                 "outputs": {"stdout": "json"}}))
+        (d / "inputs.jsonl").write_text(json.dumps({"args": [], "stdin": "", "files": {}, "env": {}}) + "\n")
+        for step in ("record", "verify"):
+            self.assertEqual(self.chief(root, step, "dump").returncode, 0)
+        for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+            subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+        (root / "src/a.mjs").write_text("export const v = 2;\n")
+        out = self.chief(root, "record", "dump")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("1 input answers differently from the version recorded before", out.stdout)
+        self.assertNotIn(UNSHOWN, out.stdout)
 
 
 class TwistTest(unittest.TestCase):
