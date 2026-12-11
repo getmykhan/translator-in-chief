@@ -20,6 +20,36 @@ Translator in Chief lets a polyglot team ship one codebase. Engineers keep writi
 /plugin install translator-in-chief@translator-in-chief
 ```
 
+## Proof: validator.js to Go
+
+An agent ported [validator.js](https://github.com/validatorjs/validator.js), 6,200 lines of JavaScript, to Go in 39 minutes with chief. Then it replayed the next nine months of upstream work, 34 commits, and kept the Go matching the JavaScript after every one for $8.78. The code, every commit and the CI gate live in [getmykhan/validator-js-to-go](https://github.com/getmykhan/validator-js-to-go).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/validator-js/stats-dark.svg">
+  <img alt="Port in 39 minutes. 34 of 34 upstream commits kept in sync. Median 70 seconds of agent time per commit. 99.9% of validator.js test calls matched." src=".github/validator-js/stats-light.svg">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/validator-js/flow-dark.svg">
+  <img alt="The loop for each upstream commit. 1: the commit lands in src. 2: chief record runs the old and new JavaScript and asks whether any answer changed. If none did, the gate stays red until the agent adds an input that shows the change or chief's own search finds one, then back to 2. 3: the agent updates the Go until it matches every recorded call. 4: chief gate passes and the commit lands." src=".github/validator-js/flow-light.svg">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/validator-js/commits-dark.svg">
+  <img alt="Agent time for each of the 34 upstream commits, colored by how chief saw the change. 21 were shown by a recorded input, 8 needed the agent to add an input, 2 were found by chief's own search, 3 changed no behavior. Six are marked as changes upstream's own tests can't see. The median is 70 seconds." src=".github/validator-js/commits-light.svg">
+</picture>
+
+- **31 of the 34 commits changed behavior**, and chief named an input showing each one before the gate let the Go through.
+- **Upstream's own tests miss 6 of those changes** (rings), such as a Danish tax ID century rule. chief caught all six.
+- **On 10, no recorded input showed the change at first.** The agent wrote one for 8, and chief's own search found the other 2.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/validator-js/drift-dark.svg">
+  <img alt="Go answers that differ from the JavaScript on validator.js's 13,902 test calls: 24 after the port, flat until upstream commit 7d42ed2, then 18 through the last commit." src=".github/validator-js/drift-light.svg">
+</picture>
+
+A separate script graded the Go with validator.js's own mocha tests: 13,902 calls that chief never runs. The Go's wrong answers started at 24 and never went up. The 18 left are non-ISO date strings, which the JavaScript spec lets each engine parse its own way. [Full write-up](https://github.com/getmykhan/validator-js-to-go#readme)
+
 ## Why
 
 Mixed-language teams split into silos. A TypeScript engineer can't fix the Python service, and a rule both sides need gets written twice. The usual workaround, an API contract with generated types, carries only the shape of the data. Behavior still lives on one side.
@@ -51,9 +81,10 @@ Chief is at 0.6, and it's early. Here is what it has been tested on:
 
 - **In CI on every push:** the quickstart, and `examples/polyglot`, six teams landing in one Rust crate. An end-to-end test changes one source per unit kind and expects the gate to fail on that unit and on everything that depends on it.
 - **The benchmark below:** nine single-file ports, with and without the plugin.
+- **validator.js to Go:** 114 files ported and 34 upstream commits replayed, gate green after each ([above](#proof-validatorjs-to-go)).
 - **Two whole-repo migrations** of a 3.7k-line open-source Flask app, one into Rust and one into Go. Each landed 14 or 15 units under 0.4's gate. The gate stayed red on the rest, and each failure named its reason.
 
-Chief hasn't met a repo bigger than a few thousand lines. If you try chief on your own repo, [open an issue](https://github.com/getmykhan/translator-in-chief/issues) with what broke.
+validator.js, at 6,200 lines of JavaScript, is the biggest repo chief has met so far. If you try chief on your own repo, [open an issue](https://github.com/getmykhan/translator-in-chief/issues) with what broke.
 
 ## How it works
 
