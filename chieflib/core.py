@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
 
@@ -226,15 +226,27 @@ def recorded_version(root: Path, unit: dict, want: str) -> dict | None:
 
 
 def shadow_tree(root: Path, swap: dict, into: Path) -> Path:
-    """`into` laid out like root, each entry a symlink back, except the files in `swap` ({repo path: bytes or None for
-    absent}) and the folders holding them: code runs there as from root, with those files replaced, root untouched."""
+    """`into` laid out like root with the files in `swap` ({repo path: bytes or None for absent}) replaced: code runs
+    there as from root, root untouched. Files git tracks are copies, so a runtime that follows a symlink to its real
+    path (Node does) still imports from `into`; everything else (node_modules, a venv, generated files) links back."""
+    try:  # ponytail: copies every tracked file per check; hardlink or share one copy per run if big repos get slow
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout
+        tracked = {os.fsdecode(p) for p in listed.split(b"\0") if p}
+    except (OSError, subprocess.CalledProcessError):
+        tracked = set()
+    dirs = {"/".join(parts[:k]) for parts in (rel.split("/") for rel in (*tracked, *swap)) for k in range(1, len(parts))}
+
     def lay(src: Path, dst: Path, prefix: str):
         dst.mkdir(exist_ok=True)
         for entry in src.iterdir():
             rel = prefix + entry.name
-            if any(k.startswith(rel + "/") for k in swap):
+            if rel in swap:
+                continue
+            if rel in dirs and entry.is_dir() and not entry.is_symlink():
                 lay(entry, dst / entry.name, rel + "/")
-            elif rel not in swap:
+            elif rel in tracked and entry.is_file() and not entry.is_symlink():
+                shutil.copy2(entry, dst / entry.name)
+            else:
                 (dst / entry.name).symlink_to(entry)
         for rel, data in swap.items():
             if data is not None and rel.startswith(prefix) and "/" not in rel[len(prefix):]:

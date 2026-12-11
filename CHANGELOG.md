@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-11
+
+### Fixed
+
+- `chief record` ran the version recorded before in a copy of the repo made of links back to your files. Node follows a link to the real file, so a script or module reached through an unchanged file loaded today's source instead, both sides answered alike, and chief asked for an input or `--same` on a change that showed. The copy now holds real copies of the files git tracks; folders git does not track, such as `node_modules`, stay links.
+
 ## [0.6.0] - 2026-12-09
 
 Upgrading: nothing to change until a source changes. After that, `chief record` may find a call that answers differently where 0.5 asked for an input or `--same`; the call joins the recorded cases, so the port has to match it before the gate passes.
@@ -145,6 +151,7 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.6.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.1
 [0.6.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.0
 [0.5.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.5.1
 [0.5.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.5.0
