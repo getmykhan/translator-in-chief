@@ -45,10 +45,10 @@ An agent ported [validator.js](https://github.com/validatorjs/validator.js), 6,2
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/validator-js/drift-dark.svg">
-  <img alt="Go answers that differ from the JavaScript on validator.js's 13,902 test calls: 24 after the port, flat until upstream commit 7d42ed2, then 18 through the last commit." src=".github/validator-js/drift-light.svg">
+  <img alt="Go answers that differ from the JavaScript on validator.js's 13,902 test calls: 24 after the port, flat until upstream commit 7d42ed2, then 18 through the last commit, then 14 after the chief 0.7.0 upgrade." src=".github/validator-js/drift-light.svg">
 </picture>
 
-A separate script graded the Go with validator.js's own mocha tests: 13,902 calls that chief never runs. The Go's wrong answers started at 24 and never went up. The 18 left are non-ISO date strings, which the JavaScript spec lets each engine parse its own way. [Full write-up](https://github.com/getmykhan/validator-js-to-go#readme)
+A separate script graded the Go with validator.js's own mocha tests: 13,902 calls that chief never runs. The Go's wrong answers started at 24 and never went up. After the replay, chief 0.7.0 read `08/04/2011` from the `isBefore` tests, and the agent fixed the Go's US dates in 5 minutes. The 14 left use dates the tests build while they run, which no test file spells out. [Full write-up](https://github.com/getmykhan/validator-js-to-go#readme)
 
 ## Why
 
