@@ -16,7 +16,7 @@ import tempfile
 import time
 from pathlib import Path
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
 

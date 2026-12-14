@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
 Upgrading: run `chief record` on each module unit once. Until you do, `chief gate` fails with "inputs not recorded yet", because chief now calls each function with more values than your last recording holds.
 
 ### Changed
@@ -158,6 +160,7 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.7.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.7.0
 [0.6.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.1
 [0.6.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.0
 [0.5.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.5.1
