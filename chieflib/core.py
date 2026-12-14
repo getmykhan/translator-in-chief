@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -15,7 +16,7 @@ import tempfile
 import time
 from pathlib import Path
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
 
@@ -387,12 +388,14 @@ def is_approved(entry) -> bool:
     return isinstance(entry, dict) and bool(entry.get("approved_by"))
 
 
-TEST_FILES = ("test_*.py", "*_test.py", "conftest.py", "*_test.go", "*.test.ts", "*.spec.ts", "*.test.js", "*.spec.js")
+TEST_DIRS = {"__tests__", "test", "tests"}
+TEST_STEM = re.compile(r"test_.+|.+[._-](test|spec)|conftest")  # foo_test.go, foo.spec.ts, user_spec.rb, any language
 
 
 def is_test(rel: str) -> bool:
-    return bool({"__tests__", "tests", "test"} & set(rel.split("/")[:-1])) \
-        or any(fnmatch.fnmatchcase(Path(rel).name, p) for p in TEST_FILES)
+    *dirs, name = rel.split("/")
+    return any(d.lower() in TEST_DIRS or d.lower().endswith(".tests") for d in dirs) \
+        or bool(TEST_STEM.fullmatch(Path(name).stem))
 
 
 def is_vendored(rel: str) -> bool:

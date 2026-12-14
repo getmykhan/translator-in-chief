@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
+Upgrading: run `chief record` on each module unit once. Until you do, `chief gate` fails with "inputs not recorded yet", because chief now calls each function with more values than your last recording holds.
+
+### Changed
+
+- Chief reads your test files for values. It finds the block of a test that names a unit's file or one of its functions, takes the strings and numbers written there, and calls each function with the ones that fit its argument types. Chief reads a test as text, so this works for tests in any language, Haskell included. On validator.js it caught a port that rejected US dates like `08/04/2011`.
+- Chief knows test files in more languages: a `Tests` folder, a folder ending in `.Tests`, and names like `user_spec.rb`, `foo_test.exs` or `test_foo.rb`. The plan exempts them and the gate skips them, as it already did for Python, JavaScript and Go tests.
+
 ## [0.6.1] - 2026-12-11
 
 ### Fixed
@@ -151,6 +160,7 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.7.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.7.0
 [0.6.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.1
 [0.6.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.0
 [0.5.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.5.1
