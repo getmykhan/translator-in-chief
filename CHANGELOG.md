@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-14
+
+Upgrading: if you recorded on a machine set to a time zone other than UTC, run `chief record` on any unit that `chief gate` now fails. Recordings made in CI or in Docker already used UTC and need nothing.
+
+### Fixed
+
+- Chief runs every program in the UTC time zone: recording, the gate, your tests and builds. Before, a unit that formats a local date recorded one answer on a laptop in Chicago and another in CI, and the gate failed on a change nobody made. On validator.js, `toDate` failed the gate on Chicago time. A unit that needs another time zone can set `TZ` under `env` in its `world` block.
+
 ## [0.7.0] - 2026-12-14
 
 Upgrading: run `chief record` on each module unit once. Until you do, `chief gate` fails with "inputs not recorded yet", because chief now calls each function with more values than your last recording holds.
@@ -160,6 +168,7 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.7.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.7.1
 [0.7.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.7.0
 [0.6.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.1
 [0.6.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.0

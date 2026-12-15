@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -295,6 +296,20 @@ class DriverLimitTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         _, cases = chief.load_cases(self.repo, "creds")
         self.assertEqual(cases[0]["expect"], {"ok": [None, None, None, os.devnull, "yes"]})
+
+    def test_recorded_answers_do_not_depend_on_the_laptops_time_zone(self):
+        # A teammate in Chicago records; CI in UTC checks. Both must see the same clock.
+        (self.repo / "py/clock.py").write_text("import time\ndef hour(n: int):\n    return time.localtime(n).tm_hour\n")
+        self.chief("init", "--canonical", "javascript", "--sources", "py")
+        self.assertEqual(self.chief("add", "py/clock.py", "--target", "js/clock.mjs")[0], 0)
+        with mock.patch.dict(os.environ, {"TZ": "EST+5"}):  # POSIX form, needs no tz database
+            code, out = self.chief("record", "clock")
+        self.assertEqual(code, 0, out)
+        _, cases = chief.load_cases(self.repo, "clock")
+        ok = [c for c in cases if "ok" in c["expect"]]
+        self.assertTrue(ok, cases)
+        self.assertEqual([c["expect"]["ok"] for c in ok], [time.gmtime(c["call"]["args"][0]).tm_hour for c in ok])
+        self.assertEqual(chief.core.code_env(keep_cloud=True)["TZ"], "UTC")  # the team's tests and builds too
 
 
 @unittest.skipUnless(HAS_NODE, "node not installed")

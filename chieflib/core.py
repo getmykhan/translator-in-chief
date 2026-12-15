@@ -16,7 +16,7 @@ import tempfile
 import time
 from pathlib import Path
 
-__version__ = "0.7.0"
+__version__ = "0.7.1"
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".chief", "node_modules", "target", "__pycache__", ".venv", "venv", "dist", "build"}
 
@@ -422,12 +422,17 @@ NO_CLOUD = {"AWS_SHARED_CREDENTIALS_FILE": os.devnull, "AWS_CONFIG_FILE": os.dev
             "CLOUDSDK_CONFIG": os.devnull, "NO_GCE_CHECK": "True", "AZURE_CONFIG_DIR": os.devnull}
 
 
+SAME_CLOCK = {"TZ": "UTC"}  # a laptop in Chicago and CI in UTC must record and check the same answers
+
+
 def code_env(env: dict | None = None, keep_cloud: bool = False) -> dict:
     """The environment code under record runs in: the developer's shell minus cloud credentials, so a
-    recording never reaches a live account. A unit's world env goes on top (an emulator's endpoint and keys)."""
+    recording never reaches a live account, and one time zone for every machine. A unit's world env goes
+    on top (an emulator's endpoint and keys, or a TZ the unit wants on purpose)."""
+    # ponytail: pins the time zone only; pin the locale too if a recorded answer turns out to follow LANG
     if keep_cloud:  # build commands and the team's own tests
-        return {**os.environ, **(env or {})}
-    return {**{k: v for k, v in os.environ.items() if not k.startswith(CLOUD_ENV)}, **NO_CLOUD, **(env or {})}
+        return {**os.environ, **SAME_CLOCK, **(env or {})}
+    return {**{k: v for k, v in os.environ.items() if not k.startswith(CLOUD_ENV)}, **NO_CLOUD, **SAME_CLOCK, **(env or {})}
 
 
 def run_shell(cmd: str, cwd: Path, stdin: str = "", env: dict | None = None, timeout: int = 600,
