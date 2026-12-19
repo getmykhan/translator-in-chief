@@ -419,6 +419,15 @@ class WorkflowTest(unittest.TestCase):
         self.assertTrue(entry["approved_by"])
         self.assertEqual(self.chief("status")[0], 0)
 
+        # 5. Failing canonical tests: a port must not rewrite another team's code or tests to turn the gate green.
+        cfg = json.loads(cfg_path.read_text())
+        cfg.setdefault("languages", {}).setdefault("javascript", {})["test"] = "exit 1"
+        cfg_path.write_text(json.dumps(cfg))
+        code, out = self.chief("gate")
+        self.assertEqual(code, 1, out)
+        self.assertIn("javascript tests failed", out)
+        self.assertIn("leave that code and its tests alone", out)
+
     def test_exempt_proposes_without_approving(self):
         self.bring_in()
         (self.repo / "py/extra.py").write_text("def f(x): return x\n")
@@ -452,6 +461,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(blocked["decision"], "block")
         self.assertIsNone(hook("stop", {"cwd": str(self.repo), "stop_hook_active": True}))
         self.assertIn("javascript is the canonical", ctx(hook("session", {"cwd": str(self.repo)})))
+        self.assertIn("leave that code and its tests alone", ctx(hook("session", {"cwd": str(self.repo)})))
 
 
 @unittest.skipUnless(HAS_NODE, "node not installed")

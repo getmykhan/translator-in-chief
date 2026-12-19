@@ -12,6 +12,7 @@ from pathlib import Path
 from chieflib.core import (
     LANGUAGES,
     PLUGIN_ROOT,
+    PORT_SCOPE,
     ChiefError,
     __version__,
     all_units,
@@ -380,7 +381,7 @@ def cmd_gate(root: Path, cfg: dict, args) -> int:
         proc = run_shell(fill(lang["test"], root=root), root / lang.get("cwd", "."), timeout=cfg.get("timeout", 600),
                          keep_cloud=True)
         if proc.returncode:
-            fails.append(f"{cfg['canonical']} tests failed: {lang['test']}\n{tail(proc.stderr + proc.stdout)}")
+            fails.append(f"{cfg['canonical']} tests failed: {lang['test']}\n{tail(proc.stderr + proc.stdout)}\n{PORT_SCOPE}")
     for f in fails:
         print(f"  FAIL {f}")
     plan = load_plan(root)

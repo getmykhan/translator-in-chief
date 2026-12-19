@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Chief tells a porting agent what it may change: translations (files a unit targets) and their own tests. Code no unit targets belongs to the team that writes it by hand. When a port makes that code's tests fail, the agent leaves the code and its tests alone and tells the developer which tests fail and which unit's change broke them. If a port renames something that code uses, the agent keeps the old name working in the translation. Chief says this in the note it adds when an agent session starts, so the agent reads it before it edits, and again when `chief gate` fails on the canonical tests. The chief-translate skill carries the same rule.
+
 ## [0.7.1] - 2026-12-14
 
 Upgrading: if you recorded on a machine set to a time zone other than UTC, run `chief record` on any unit that `chief gate` now fails. Recordings made in CI or in Docker already used UTC and need nothing.

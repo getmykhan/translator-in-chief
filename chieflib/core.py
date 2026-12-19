@@ -388,6 +388,11 @@ def is_approved(entry) -> bool:
     return isinstance(entry, dict) and bool(entry.get("approved_by"))
 
 
+# What a porting agent may change. The session note and a red gate both say it, so an agent reads it before it edits.
+PORT_SCOPE = ("When you port, edit only translations (files a unit targets) and their own tests. Code no unit targets is "
+              "written by hand by its own team: leave that code and its tests alone, even when its tests fail after your "
+              "port and the gate stays red, and tell the developer which tests fail and which unit's change broke them. "
+              "If your port renames or removes something that code uses, keep the old name working in your translation.")
 TEST_DIRS = {"__tests__", "test", "tests"}
 TEST_STEM = re.compile(r"test_.+|.+[._-](test|spec)|conftest")  # foo_test.go, foo.spec.ts, user_spec.rb, any language
 
