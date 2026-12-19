@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-18
+
 ### Changed
 
 - Chief tells a porting agent what it may change: translations (files a unit targets) and their own tests. Code no unit targets belongs to the team that writes it by hand. When a port makes that code's tests fail, the agent leaves the code and its tests alone and tells the developer which tests fail and which unit's change broke them. If a port renames something that code uses, the agent keeps the old name working in the translation. Chief says this in the note it adds when an agent session starts, so the agent reads it before it edits, and again when `chief gate` fails on the canonical tests. The chief-translate skill carries the same rule.
@@ -172,6 +174,7 @@ Upgrading from 0.3: an exemption in `.chief/config.json` is now a proposal until
 - Benchmark: nine problems in three tiers, baseline vs. plugin, scored by a held-out oracle in Docker.
 - Quickstart with two source languages: a Python and a TypeScript module carried into one Rust crate.
 
+[0.7.2]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.7.2
 [0.7.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.7.1
 [0.7.0]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.7.0
 [0.6.1]: https://github.com/getmykhan/translator-in-chief/releases/tag/v0.6.1
