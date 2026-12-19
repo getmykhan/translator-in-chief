@@ -77,7 +77,7 @@ If a wrong port passes the gate, chief has a bug, so report it. When every recor
 
 ## Status
 
-Chief is at 0.6, and it's early. Here is what it has been tested on:
+Chief is at 0.7, and it's early. Here is what it has been tested on:
 
 - **In CI on every push:** the quickstart, and `examples/polyglot`, six teams landing in one Rust crate. An end-to-end test changes one source per unit kind and expects the gate to fail on that unit and on everything that depends on it.
 - **The benchmark below:** nine single-file ports, with and without the plugin.
