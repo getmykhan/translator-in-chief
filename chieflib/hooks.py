@@ -5,7 +5,18 @@ import os
 import sys
 from pathlib import Path
 
-from chieflib.core import ChiefError, all_units, exempt_reason, find_root, lang_of, load_config, load_plan, patterns, unit_owns
+from chieflib.core import (
+    PORT_SCOPE,
+    ChiefError,
+    all_units,
+    exempt_reason,
+    find_root,
+    lang_of,
+    load_config,
+    load_plan,
+    patterns,
+    unit_owns,
+)
 from chieflib.gate import pending
 from chieflib.graph import impact
 
@@ -26,7 +37,7 @@ def hook_output(event: str, payload: dict, root: Path | None) -> dict | None:
         note = (f"This repo uses Translator in Chief: {canonical} is the canonical language and code under "
                 f"{', '.join(cfg.get('sources', [])) or 'the source dirs'} is translated into it. "
                 f"The developer works in {mine or 'an unset language'}. `chief status` lists pending work; "
-                "the chief-translate skill brings code in.")
+                f"the chief-translate skill brings code in. {PORT_SCOPE}")
         if problems:
             note += f" Pending now: {'; '.join(problems[:5])}"
         return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": note}}

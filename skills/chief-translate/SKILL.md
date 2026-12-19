@@ -20,10 +20,11 @@ Bring a module into the canonical language and prove it behaves the same. The pr
 5. **Translate.** Write idiomatic canonical code with the same behavior. Check [references/traps.md](references/traps.md) for the language pair before you start.
 6. **Write the driver** for the canonical language so `chief` can call your code. Rust: [references/rust-driver.md](references/rust-driver.md). Any other language: [references/protocol.md](references/protocol.md).
 7. **Verify and iterate.** `chief verify billing`. Every mismatch is a behavior your code gets wrong. Fix the translation, not the cases.
-8. **Finish with the gate.** `chief gate` must print `pass`. It re-runs the source to check the cases are honest, replays every unit, and runs the canonical tests.
+8. **Finish with the gate.** `chief gate` must print `pass`. It re-runs the source to check the cases are honest, replays every unit, and runs the canonical tests. If the only failures are tests of code no unit targets, stop there (see Rules).
 
 ## Rules
 
+- Edit only translations (files a unit targets) and their own tests. Code in the canonical language that no unit targets is written by hand, and its team owns that code and its tests. When your port makes those tests fail, the source's behavior changed for real: leave that code and its tests alone, even though `chief gate` stays red, and tell the developer which tests fail, what the new answer is, and which unit's change caused it. That team updates its own code. If the change also breaks how their code calls yours (a renamed function, say), keep the old name working in your translation and say so.
 - Never edit `cases.jsonl`. Only `chief record` writes it, and `chief gate` re-runs the source to catch hand edits.
 - `chief record` keeps the calls an earlier recording held and records them again against the current source. Pass `--drop` only when those inputs are wrong, and say so in the commit: a port that breaks on them passes from then on.
 - When the source changed, `chief record` runs the version the last recording came from (git keeps it) on the same inputs. If no input answers differently, chief tries calls one value away from the recorded ones (a space added to a string, a number one up or down, a value the change added) and records any that answer differently. If none does, the gate stays red: add an input that shows the change and record again. Pass `--same` only when the change keeps behavior (a refactor, a speedup) and say so in the commit; `chief gate` names every unit recorded that way so the reviewer can check. An edit that only touches comments or blank lines needs neither.
@@ -55,5 +56,5 @@ A function entry is `{"args": [SPEC, ...]}`. A class entry is `{"new": [SPEC, ..
 
 ## Done means
 
-- `chief gate` prints `pass`.
+- `chief gate` prints `pass`, or it fails only on tests of code no unit targets and you reported those tests.
 - You told the developer what you could not match, if anything, and where you wrote it down.
