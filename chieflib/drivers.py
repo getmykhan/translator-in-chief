@@ -18,6 +18,9 @@ def build(root: Path, cfg: dict, lang: dict) -> None:
     _built.add(lang["name"])
 
 
+TOO_LARGE, TOO_LARGE_ERR = 1 << 20, "chief:too-large"  # chief records no answer past 1 MB of JSON
+
+
 def run_driver(root: Path, cfg: dict, impl: Path, unit: str, calls: list,
                env: dict | None = None, where: Path | None = None) -> tuple[list, int | None]:
     """Answers to `calls` from impl's driver. The driver runs from `where` (the original's folder, so both sides see
@@ -34,6 +37,9 @@ def run_driver(root: Path, cfg: dict, impl: Path, unit: str, calls: list,
     results, elapsed = [], None
     for line in proc.stdout.split("\n"):
         if not line.strip():
+            continue
+        if len(line) > TOO_LARGE:  # a driver without its own size check
+            results.append({"err": TOO_LARGE_ERR})
             continue
         try:
             row = json.loads(line)

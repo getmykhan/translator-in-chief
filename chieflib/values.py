@@ -163,7 +163,7 @@ def same_answer(call: dict, want: dict, got: dict, cmp: dict) -> bool:
         return "err" in want and "err" in got and (cmp.get("errors", "kind") == "any" or want["err"] == got["err"])
     if "ok" not in got:
         return False
-    if "new" in call:  # a scenario: compare step by step so error rules apply per step
+    if scenario(call):  # compare step by step so error rules apply per step
         w, g = want.get("ok"), got.get("ok")
         if not isinstance(w, list) or not isinstance(g, list) or len(w) != len(g):
             return False
@@ -217,7 +217,7 @@ def diff_path(call: dict, want: dict, got: dict, cmp: dict) -> str | None:
         return None if both and (cmp.get("errors", "kind") == "any" or want["err"] == got["err"]) else "err"
     if "ok" not in got:
         return "ok"
-    if "new" in call:
+    if scenario(call):
         w, g = want.get("ok"), got.get("ok")
         if not isinstance(w, list) or not isinstance(g, list) or len(w) != len(g):
             return "ok"
@@ -238,10 +238,16 @@ def short(v, n: int = 160) -> str:
     return s if len(s) <= n else s[: n - 3] + "..."
 
 
+def scenario(call: dict) -> bool:
+    """A call that makes an object and runs steps on it: a class (`new`) or what a function returns (`fn` with `ops`)."""
+    return "new" in call or "ops" in call
+
+
 def describe(call: dict) -> str:
-    if "new" in call:
-        ops = ", ".join(f"{m}{short(a, 40)}" for m, a in call.get("ops", [])[:6])
-        return f"{call['new']}{short(call.get('args', []), 60)} then {ops}"
+    if scenario(call):
+        ops = ", ".join(f"{op[0]}{short(op[1], 40)}" + (f" on step {op[2]}" if len(op) > 2 else "")
+                        for op in call.get("ops", [])[:6])
+        return f"{call.get('new') or call.get('fn')}{short(call.get('args', []), 60)} then {ops}"
     return f"{call['fn']}{short(call.get('args', []))}"
 
 

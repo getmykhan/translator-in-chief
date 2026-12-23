@@ -44,3 +44,19 @@ class Bin:
 
     def level(self) -> int:
         return self._level
+
+    def split(self) -> "Bin":
+        return Bin(self.capacity)
+
+
+def open_bin(capacity: int) -> Bin:
+    return Bin(capacity)
+
+
+class Item:
+    def __init__(self, sku: str, qty: int):
+        self.sku, self.qty, self._note = sku, qty, "internal"
+
+
+def stock(sku: str, qty: int) -> Item:
+    return Item(sku, qty)

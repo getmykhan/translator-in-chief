@@ -237,8 +237,9 @@ static cj_value *answer(const char *unit, const char *line, size_t len) {
     char kind[256];
     if (!req || req->type != CJ_OBJECT || (!cls && (!fn || fn->type != CJ_STRING))) {
         err = "chief:protocol";
-    } else if (cls) { /* this template has no classes; keep a stateful API behind functions */
-        snprintf(kind, sizeof kind, "chief:missing:%s", cls->type == CJ_STRING ? cls->s : "");
+    } else if (cls || cj_get(req, "ops")) { /* no scenarios here; keep a stateful API behind functions */
+        const cj_value *name = cls ? cls : fn;
+        snprintf(kind, sizeof kind, "chief:missing:%s", name->type == CJ_STRING ? name->s : "");
         err = kind;
     } else {
         size_t size = strlen(unit) + fn->len + 2;

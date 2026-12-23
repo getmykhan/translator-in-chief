@@ -71,3 +71,19 @@ func (b *Bin) Remove(n int64) (int64, error) {
 }
 
 func (b *Bin) Level() int64 { return b.level }
+
+// OpenBin is the factory callers use; it hands back a Bin.
+func OpenBin(capacity int64) (*Bin, error) { return NewBin(capacity) }
+
+// Split hands back a new, empty Bin with the same capacity.
+func (b *Bin) Split() *Bin { return &Bin{capacity: b.capacity} }
+
+// Item is a plain value: chief sends its exported fields, named by their json tags.
+type Item struct {
+	Sku  string `json:"sku"`
+	Qty  int64  `json:"qty"`
+	note string
+}
+
+// Stock describes a stock line.
+func Stock(sku string, qty int64) Item { return Item{Sku: sku, Qty: qty, note: "internal"} }

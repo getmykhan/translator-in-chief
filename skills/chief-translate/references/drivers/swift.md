@@ -135,6 +135,7 @@ emit(["$elapsed_ns": elapsed])
 - The keys are the names on the wire: `"unit.function"`, named the way the other side names its functions (checklist item 1 in [README.md](README.md)).
 - Decode arguments with `int(a, i)` and `str(a, i)`. A wrong type or a missing argument answers `chief:panic`. Add `double`, `bool` and `bytes` decoders the same way when a unit needs them.
 - A class entry returns its methods as closures that capture the object. Each op answers on its own.
+- A scenario can also start from what a function returns (`fn` with `ops`), and a step `[method, args, n]` calls into what step n returned; that step answers `{"$obj": true}`. A returned object answers its public fields. The template does not do either yet: follow [protocol.md](../protocol.md) when your source records them.
 - Each error the port throws needs `extension MyError: ChiefKind {}` next to the tables.
 - `enc` tags an `Int` beyond ±(2^53-1) as `{"$int": "..."}` and a non-finite `Double` as `{"$float": ...}`.
 

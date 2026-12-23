@@ -28,6 +28,7 @@ from chieflib.core import (
     unit_dir,
 )
 from chieflib.kinds import get_kind
+from chieflib.values import scenario
 
 
 def planned(root: Path, cfg: dict) -> list:
@@ -59,7 +60,7 @@ def upstream(root: Path, files: set) -> dict:
     return {f: sha256(root / f) for f in deps if (root / f).is_file()}
 
 
-BLIND = ("chief:unencodable", "chief:missing", "chief:protocol")  # the driver never saw the code's answer
+BLIND = ("chief:unencodable", "chief:missing", "chief:protocol", "chief:too-large")  # the driver never saw the code's answer
 PERSON = "not approved by a person"  # marks a problem only a person can clear; live_status reads it as needs-approval
 
 
@@ -68,7 +69,7 @@ def blind(case: dict) -> list:
     call, e = case.get("call"), case.get("expect")
     if not isinstance(call, dict) or not isinstance(e, dict):
         return []
-    answers = [e] + (e["ok"] if "new" in call and isinstance(e.get("ok"), list) else [])
+    answers = [e] + (e["ok"] if scenario(call) and isinstance(e.get("ok"), list) else [])
     name = call.get("fn") or call.get("new")
     return [(name, a["err"]) for a in answers if isinstance(a, dict) and str(a.get("err", "")).startswith(BLIND)]
 
@@ -103,14 +104,14 @@ def parked(name: str, why: str) -> str:
             "or propose an exemption for its files with `chief exempt FILE --why` for a person to approve")
 
 
-def unrecorded(root: Path, cfg: dict, unit: dict, cases: list) -> list:
+def unrecorded(root: Path, cfg: dict, unit: dict, cases: list, header: dict | None = None) -> list:
     """Calls the unit's inputs and specs hold that its recorded cases do not, as after `chief capture` or a new
-    number in the source."""
+    number in the source. Calls `chief record` left out for answering past 1 MB count as recorded."""
     try:
         calls = get_kind(unit).calls(root, cfg, unit)
     except ChiefError:  # a broken spec fails elsewhere, with its own message
         return []
-    have = {json.dumps(c["call"], sort_keys=True) for c in cases}
+    have = {json.dumps(c, sort_keys=True) for c in [x["call"] for x in cases] + (header or {}).get("too_large", [])}
     return [c for c in calls if json.dumps(c, sort_keys=True) not in have]
 
 
@@ -150,7 +151,7 @@ def pending(root: Path, cfg: dict, check_stamps: bool = True) -> list:
                             f"recorded before, so a port that never picked up the change still passes; add an input "
                             f"that shows the change and run `chief record {name}`, or `chief record {name} --same` if "
                             f"the behavior did not change")
-        elif new := unrecorded(root, cfg, u, cases):  # a port that breaks on them would pass
+        elif new := unrecorded(root, cfg, u, cases, header):  # a port that breaks on them would pass
             problems.append(f"{name}: {plural(len(new), 'input')} not recorded yet, e.g. {get_kind(u).describe(new[0])}; "
                             f"run `chief record {name}`")
         elif thin := [n for n in never_succeed(get_kind(u), cases) if n not in (u.get("skip") or {})]:

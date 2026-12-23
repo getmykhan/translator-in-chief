@@ -32,14 +32,15 @@ fn call(unit: &str, req: &Value) -> Result<Value, String> {
     }
 }
 
-/// A class scenario: construct, then run methods in order. Each step is answered on its own,
-/// so an error in step 3 does not hide step 4.
+/// A scenario: make an object, then run methods in order. Each step is answered on its own,
+/// so an error in step 3 does not hide step 4. A class (`new`) matches by its name; a function whose
+/// result gets steps (`fn` with `ops`) matches by the function's name: build the object by calling it.
 fn scenario(unit: &str, req: &Value) -> Result<Value, String> {
     let a = &req["args"];
-    match (unit, req["new"].as_str().unwrap_or("")) {
+    match (unit, req["new"].as_str().or(req["fn"].as_str()).unwrap_or("")) {
         ("billing", "Ledger") => {
             let mut obj = billing::Ledger::new(text(&a[0])).map_err(|e| e.kind().to_string())?;
-            Ok(steps(req, |method, x| match method {
+            Ok(steps(req, |method, x, _on| match method {
                 "post" => obj.post(int(&x[0])).map(|v| json!(v)).map_err(|e| e.kind().to_string()),
                 "balance" => Ok(json!(obj.balance())),
                 _ => Err(format!("chief:missing:{method}")),
@@ -89,9 +90,15 @@ fn answer(r: Result<Value, String>) -> Value {
     }
 }
 
-fn steps(req: &Value, mut f: impl FnMut(&str, &Value) -> Result<Value, String>) -> Value {
+/// f gets each step's method, args and `on`: 0 is the object the scenario made, n is what step n returned.
+/// When a later step calls into a step's result, keep that object in the arm and answer
+/// `Ok(json!({"$obj": true}))` for the step that returned it.
+fn steps(req: &Value, mut f: impl FnMut(&str, &Value, u64) -> Result<Value, String>) -> Value {
     let ops = req["ops"].as_array().cloned().unwrap_or_default();
-    Value::Array(ops.iter().map(|op| answer(f(op[0].as_str().unwrap_or(""), &op[1]))).collect())
+    Value::Array(ops.iter().map(|op| {
+        let on = op.get(2).and_then(Value::as_u64).unwrap_or(0);
+        answer(f(op[0].as_str().unwrap_or(""), &op[1], on))
+    }).collect())
 }
 
 fn main() {
@@ -107,7 +114,7 @@ fn main() {
         let req: Value = serde_json::from_str(&line).expect("bad request");
         let start = Instant::now();
         let result = panic::catch_unwind(AssertUnwindSafe(|| {
-            if req.get("new").is_some() { scenario(&unit, &req) } else { call(&unit, &req) }
+            if req.get("new").is_some() || req.get("ops").is_some() { scenario(&unit, &req) } else { call(&unit, &req) }
         }));
         elapsed += start.elapsed().as_nanos();
         let resp = match result {
@@ -119,6 +126,8 @@ fn main() {
     writeln!(out, "{}", json!({ "$elapsed_ns": elapsed as u64 })).expect("stdout");
 }
 ```
+
+A function that returns a struct answers its public fields, the way the other drivers send an object: `Ok(json!({"sku": item.sku, "qty": item.qty}))`. Leave private fields out.
 
 ## Rich values (protocol v2)
 

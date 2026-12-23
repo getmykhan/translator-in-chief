@@ -269,18 +269,58 @@ class DriverLimitTest(unittest.TestCase):
         return run(list(args), self.repo)
 
     def test_a_value_chief_cannot_record_keeps_the_gate_red(self):
-        (self.repo / "py/graph.py").write_text("class _Graph: pass\ndef build(n: int):\n    return _Graph()\n")
+        (self.repo / "py/graph.py").write_text("def build(n: int):\n    return (i for i in range(n))\n")
         (self.repo / "js/graph.mjs").write_text("export const build = (n) => () => n;\n")
         self.chief("init", "--canonical", "javascript", "--sources", "py")
         code, out = self.chief("add", "py/graph.py", "--target", "js/graph.mjs")
         self.assertEqual(code, 0, out)
         code, out = self.chief("record", "graph")
         self.assertEqual(code, 0, out)
-        self.assertIn("chief:unencodable:_Graph", out)
+        self.assertIn("chief:unencodable:generator", out)
         code, out = self.chief("status")
         self.assertEqual(code, 1, out)
         self.assertIn("graph: ", out)
-        self.assertIn("driver limits, e.g. build -> chief:unencodable:_Graph", out)
+        self.assertIn("driver limits, e.g. build -> chief:unencodable:generator", out)
+
+    def test_drivers_answer_too_large_instead_of_sending_a_huge_answer(self):
+        # intcomma(200000, 1000000000) from humanize asks for a billion decimals; one answer must not sink the run
+        calls = [{"fn": "pad", "args": [3]}, {"fn": "pad", "args": [2_000_000]}, {"fn": "boom", "args": []}]
+        want = [{"ok": "xxx"}, {"err": "chief:too-large"}, {"err": "chief:too-large"}]
+        drivers = [("py", "def pad(n):\n    return 'x' * n\ndef boom():\n    raise MemoryError\n",
+                    [sys.executable, str(ROOT / "drivers/python_driver.py")])]
+        if HAS_NODE:
+            drivers.append(("mjs", "export const pad = (n) => 'x'.repeat(n);\n"
+                                   "export const boom = () => 'x'.repeat(2 ** 31);\n",
+                            ["node", str(ROOT / "drivers/node_driver.mjs")]))
+        for ext, code, cmd in drivers:
+            mod = self.repo / f"big.{ext}"
+            mod.write_text(code)
+            proc = subprocess.run(cmd + [str(mod)], input="".join(json.dumps(c) + "\n" for c in calls),
+                                  capture_output=True, text=True, check=True)
+            self.assertEqual([json.loads(x) for x in proc.stdout.splitlines()][:-1], want, ext)
+
+    def test_chief_reads_any_drivers_huge_answer_as_too_large(self):
+        # an agent-written driver with no size check of its own
+        (self.repo / "loud.py").write_text("import json\nprint(json.dumps({'ok': 'x' * 2_000_000}))\n")
+        cfg = {"languages": {"python": {"name": "python", "ext": [".py"], "driver": f"{sys.executable} {{root}}/loud.py"}}}
+        results, _ = chief.run_driver(self.repo, cfg, self.repo / "py/money.py", "money", [{"fn": "f", "args": []}])
+        self.assertEqual(results, [{"err": "chief:too-large"}])
+
+    def test_inputs_whose_answers_are_too_large_are_left_out_and_named(self):
+        (self.repo / "py/pad.py").write_text("def pad(n: int, fill: str):\n    return fill * n\n")
+        self.chief("init", "--canonical", "javascript", "--sources", "py")
+        self.assertEqual(self.chief("add", "py/pad.py", "--target", "js/pad.mjs")[0], 0)
+        inputs = self.repo / ".chief/units/pad/inputs.jsonl"
+        inputs.write_text('{"fn": "pad", "args": [3, "ab"]}\n{"fn": "pad", "args": [2000000, "ab"]}\n')
+        code, out = self.chief("record", "pad")
+        self.assertEqual(code, 0, out)
+        self.assertIn("left out 1 input whose answer passes 1 MB, e.g. pad[2000000, \"ab\"]", out)
+        header, cases = chief.load_cases(self.repo, "pad")
+        self.assertNotIn([2000000, "ab"], [c["call"]["args"] for c in cases])
+        self.assertIn({"fn": "pad", "args": [2000000, "ab"]}, header["too_large"])
+        _, out = self.chief("status")
+        self.assertNotIn("not recorded yet", out)
+        self.assertNotIn("driver limits", out)
 
     def test_recorded_code_never_sees_inherited_cloud_credentials(self):
         (self.repo / "py/creds.py").write_text(

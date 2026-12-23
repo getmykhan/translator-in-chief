@@ -37,7 +37,7 @@ from chieflib.core import (
     unit_dir,
     write_jsonl,
 )
-from chieflib.drivers import api_from_list, list_api
+from chieflib.drivers import TOO_LARGE_ERR, api_from_list, list_api
 from chieflib.gate import never_succeed, pending, stale, upstream, verify_stamp
 from chieflib.graph import impact, live_status, lock_ecosystem, render_map, under, why
 from chieflib.hooks import cmd_hook
@@ -209,6 +209,11 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
     calls = [c for c, k in zip(calls, keep) if k]
     results = [r for r, k in zip(results, keep) if k]
     kept = calls[fresh:]
+    big = [c for c, r in zip(calls, results) if r.get("err") == TOO_LARGE_ERR]
+    if big:  # an answer past 1 MB makes a cases file no one reads and can sink the run; leave it out, by name
+        pairs = [(c, r) for c, r in zip(calls, results) if r.get("err") != TOO_LARGE_ERR]
+        calls, results = [c for c, _ in pairs], [r for _, r in pairs]
+        kept = [c for c in kept if c not in big]
     for c, r in zip(calls, results):
         fix = STARTUP_FIX.get(r.get("err"))
         if fix:
@@ -257,6 +262,8 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
             print(f"chief: {src} changed, but {UNSHOWN}; add an input that shows the change and record again, or pass "
                   "--same if the behavior did not change")
     own = {f.relative_to(root).as_posix() for pat in patterns(unit, "source", assets=False) for f in pattern_files(root, pat)}
+    if big:  # the gate reads these as recorded, so it does not ask for them again
+        header["$chief"]["too_large"] = big
     deps = upstream(root, own)
     if deps:  # files this unit imports through the plan graph: editing one makes these cases stale
         header["$chief"]["upstream"] = deps
@@ -271,6 +278,9 @@ def cmd_record(root: Path, cfg: dict, args) -> int:
         s["err"] += "err" in r
         s["outs"].add(json.dumps(r, sort_keys=True))
     print(f"chief: recorded {plural(len(calls), 'case')} from {src}")
+    if big:
+        print(f"chief: left out {plural(len(big), 'input')} whose answer{'s pass' if len(big) > 1 else ' passes'} 1 MB, "
+              f"e.g. {kind.describe(big[0])}")
     failing = set(never_succeed(kind, cases))
     for fn, s in sorted(stats.items()):
         flag = ("  <- every case fails, so the success path never ran; add an input that succeeds" if fn in failing else
