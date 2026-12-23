@@ -7,10 +7,12 @@ Any language joins Translator in Chief by shipping a driver: a program that read
 ```json
 {"fn": "split_evenly", "args": [100, 3]}
 {"new": "TokenBucket", "args": [5.0, 1.0], "ops": [["try_take", [0.0, 1.0]], ["available", [0.5]]]}
+{"fn": "open_ledger", "args": ["acme"], "ops": [["post", [500]], ["split", []], ["balance", [], 2]]}
 ```
 
-- `fn`: call a public function with positional `args`.
+- `fn`: call a public function with positional `args`. With `ops`, run the steps on what it returns, the way `new` does.
 - `new`: construct a class with `args`, then call each `[method, args]` in `ops` on the same object.
+- A step `[method, args, n]` calls the method on what step `n` returned. Steps count from 1, and 0 is the object the scenario made. Step `n` then answers `{"ok": {"$obj": true}}` instead of its value, since a later step checks it through its methods. An `n` that names no earlier step answers `chief:protocol`.
 
 ## Answers
 
@@ -22,7 +24,7 @@ Any language joins Translator in Chief by shipping a driver: a program that read
 
 - `ok` holds the return value. Functions that return nothing answer `{"ok": null}`.
 - `err` holds the kind of error raised: the source's exception class name. Kinds starting with `chief:` are driver limits (`chief:missing:name`, `chief:unencodable:Type`, `chief:protocol` when the driver could not read the request line because it was oversized or malformed). Those three mean the driver never saw the code's answer, so a port that fails the same way would match: `chief status` and `chief gate` refuse any recorded case that holds one. `chief:panic` records a real crash and stays allowed.
-- A scenario answers `{"ok": [step answers]}`, or `{"err": kind}` when the constructor fails.
+- A scenario answers `{"ok": [step answers]}`, or `{"err": kind}` when making the object fails (the constructor or the function raised).
 - Flush stdout after every answer line, so a caller can stream.
 - After the last answer, a driver may write `{"$elapsed_ns": n}`: nanoseconds spent inside calls, used for speed reports.
 
@@ -45,6 +47,8 @@ Plain JSON, plus tagged objects for what JSON cannot carry:
 v2 is additive: a v1 driver and its recorded answers still compare the same. Python encodes `datetime`, `date`, dicts with non-string keys, numpy arrays and torch tensors, and pandas DataFrames (by duck typing, so none of them is required). Node encodes `Date`, `Map` with a non-string key, and typed arrays (except `Uint8Array`, which stays `$bytes`).
 
 Tuples travel as arrays. Sets travel as sorted arrays (Python) or arrays in insertion order (JS).
+
+An object that is none of the above, such as a class instance or a Go struct, travels as a JSON object of its public data. That means fields whose names do not start with `_` (in Go, exported fields named by their `json` tag), minus methods and other functions. Python reads instance attributes and `__slots__`. A dict or a JavaScript object literal keeps every key. An object with no fields to read (a generator, a file handle) answers `chief:unencodable:Type`. When an object's fields are its internals (a parser, a client), check it through its methods with a scenario instead.
 
 ## Comparison
 

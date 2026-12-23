@@ -46,6 +46,8 @@ cat > "$TMP/inv/.chief/units/inventory/unit.json" <<'EOF'
   "pack": {"args": [{"int": [-20, 200]}, {"int": [-2, 30]}]},
   "reorder": {"args": [{"int": [-20, 200]}, {"int": [-20, 200]}, {"int": [-2, 30]}]},
   "double_big": {"args": [{"int": [-20, 200]}]},
+  "stock": {"args": [{"str": {"chars": "alnum", "max": 6}}, {"int": [-5, 50]}]},
+  "open_bin": {"args": [{"int": [-2, 50]}], "methods": {"add": [{"int": [-5, 30]}], "level": []}, "ops": [1, 6]},
   "Bin": {"new": [{"int": [-2, 50]}],
           "methods": {"add": [{"int": [-5, 30]}], "remove": [{"int": [-5, 30]}], "level": []},
           "ops": [1, 12]}},
@@ -62,6 +64,10 @@ cat > "$TMP/inv/.chief/units/inventory/inputs.jsonl" <<'EOF'
 {"fn": "double_big", "args": [{"$int": "4611686018427387904"}]}
 {"fn": "double_big", "args": [{"$int": "-4611686018427387904"}]}
 {"fn": "double_big", "args": [{"$int": "-4611686018427387905"}]}
+{"fn": "stock", "args": ["ab1", 3]}
+{"fn": "open_bin", "args": [0], "ops": [["add", [1]]]}
+{"new": "Bin", "args": [10], "ops": [["add", [3]], ["split", []], ["add", [4], 2], ["level", [], 2], ["level", []]]}
+{"fn": "open_bin", "args": [6], "ops": [["split", []], ["add", [6], 1], ["add", [1], 1], ["level", []]]}
 EOF
 
 # python3 is not in the golang image; chief itself is stdlib Python
@@ -75,6 +81,10 @@ if docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$REPO":/chief:ro -v "$TMP":/
   cd /w/inv && python3 /chief/bin/chief record inventory | tee /w/record.out
   if grep -q "no cases for" /w/record.out; then echo "record warned: no cases for some API"; exit 1; fi
   grep -q 18014398509481986 /w/inv/.chief/units/inventory/cases.jsonl || { echo "no doubled big int recorded"; exit 1; }
+  grep -qF "{\"ok\": {\"qty\": 3, \"sku\": \"ab1\"}}" /w/inv/.chief/units/inventory/cases.jsonl \
+    || { echo "struct fields not recorded"; exit 1; }
+  grep -qF "{\"ok\": {\"\$obj\": true}}, {\"ok\": 4}, {\"ok\": 4}, {\"ok\": 3}" /w/inv/.chief/units/inventory/cases.jsonl \
+    || { echo "steps on a step result not recorded"; exit 1; }
   python3 /chief/bin/chief verify inventory
 '; then
   echo "go.sh: PASS"

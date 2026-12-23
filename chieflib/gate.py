@@ -28,6 +28,7 @@ from chieflib.core import (
     unit_dir,
 )
 from chieflib.kinds import get_kind
+from chieflib.values import scenario
 
 
 def planned(root: Path, cfg: dict) -> list:
@@ -68,7 +69,7 @@ def blind(case: dict) -> list:
     call, e = case.get("call"), case.get("expect")
     if not isinstance(call, dict) or not isinstance(e, dict):
         return []
-    answers = [e] + (e["ok"] if "new" in call and isinstance(e.get("ok"), list) else [])
+    answers = [e] + (e["ok"] if scenario(call) and isinstance(e.get("ok"), list) else [])
     name = call.get("fn") or call.get("new")
     return [(name, a["err"]) for a in answers if isinstance(a, dict) and str(a.get("err", "")).startswith(BLIND)]
 

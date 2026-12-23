@@ -270,8 +270,9 @@ static cj_value *answer(const char *unit, const char *line, size_t len) {
     char kind[256];
     if (!req || req->type != CJ_OBJECT || (!cls && (!fn || fn->type != CJ_STRING))) {
         err = "chief:protocol";
-    } else if (cls) { /* this template has no classes; keep a stateful API behind functions */
-        snprintf(kind, sizeof kind, "chief:missing:%s", cls->type == CJ_STRING ? cls->s : "");
+    } else if (cls || cj_get(req, "ops")) { /* no scenarios here; keep a stateful API behind functions */
+        const cj_value *name = cls ? cls : fn;
+        snprintf(kind, sizeof kind, "chief:missing:%s", name->type == CJ_STRING ? name->s : "");
         err = kind;
     } else {
         size_t size = strlen(unit) + fn->len + 2;
@@ -347,7 +348,7 @@ int main(int argc, char **argv) {
 - Return `cj_bool`, `cj_str`, `cj_array` and friends, or `ret_int`, `ret_float` and `ret_bytes` for values that need a tag. `ret_int` writes `{"$int": "..."}` beyond 2^53-1.
 - C has no exceptions. Map each return code or `errno` to the source's error kind by hand: set `*err = "ValueError"` and return `NULL`. A handler that returns `NULL` with no kind answers `Error`.
 - Every request gets an answer. A line that is not a JSON object, or has no `fn`, answers `chief:protocol`, as does a line over 64 MiB. An unknown name answers `chief:missing:name`.
-- The template has no classes, so a `new` request answers `chief:missing:Name`. Put stateful C APIs behind functions that take and return plain values.
+- The template has no classes, so a `new` request answers `chief:missing:Name`, and so does a function with `ops`. Put stateful C APIs behind functions that take and return plain values.
 - The driver redirects fd 1 to stderr while calls run, so a `printf` in your code cannot corrupt the protocol.
 
 ## Traps

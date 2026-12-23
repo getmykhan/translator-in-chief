@@ -184,6 +184,7 @@ main = do
 - Decode arguments with `int` and `str`. A wrong type or a missing argument answers `chief:panic`.
 - Wrap a result with `fromInt` for an `Integer`, so one beyond ±(2^53-1) travels as `{"$int": "..."}`.
 - A class scenario is a fold over its ops with an explicit state: `Cls new methods`, where each method takes the state and its arguments and returns the next state with its answer.
+- A scenario can also start from what a function returns (`fn` with `ops`), and a step `[method, args, n]` calls into what step n returned; that step answers `{"$obj": true}`. A returned object answers its public fields. The template does not do either yet: follow [protocol.md](../protocol.md) when your source records them.
 - An exception thrown while the answer is built becomes `chief:panic`; the process keeps going.
 
 ## Traps

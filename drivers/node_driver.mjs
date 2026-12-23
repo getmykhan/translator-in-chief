@@ -77,16 +77,25 @@ function enc(x) {
         if ([...x.keys()].some((k) => typeof k !== 'string')) return { $map: [...x].map(([k, v]) => [enc(k), enc(v)]) };
         return Object.fromEntries([...x].map(([k, v]) => [k, enc(v)]));
       }
-      return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, enc(v)]));
+      return Object.fromEntries(fields(x).map(([k, v]) => [k, enc(v)]));
     default:
       throw new TypeError(typeof x);
   }
 }
 
+// A plain object keeps every key. A class instance sends its public data: own fields that do not start with _,
+// minus functions, the same rule the Python driver applies.
+function fields(x) {
+  const proto = Object.getPrototypeOf(x);
+  const plain = proto === null || proto === Object.prototype;
+  return Object.entries(x).filter(([k, v]) => plain || (!k.startsWith('_') && typeof v !== 'function'));
+}
+
 const kind = (e) => (e != null && e.constructor && e.constructor.name) || 'throw';
 let elapsedNs = 0n;
 
-async function invoke(fn, args) {
+// With keep, the result is stored there instead of answered: a later step calls into it.
+async function invoke(fn, args, keep) {
   const start = process.hrtime.bigint();
   let result;
   try {
@@ -95,6 +104,10 @@ async function invoke(fn, args) {
     return { err: kind(e) };
   } finally {
     elapsedNs += process.hrtime.bigint() - start;
+  }
+  if (keep) {
+    keep.push(result);
+    return { ok: { $obj: true } };
   }
   try {
     return { ok: enc(result) };
@@ -107,14 +120,26 @@ async function call(mod, req) {
   const name = req.new ?? req.fn;
   const target = mod[name];
   if (typeof target !== 'function') return { err: `chief:missing:${name}` };
-  if (req.new === undefined) return invoke(target, req.args ?? []);
-  let obj;
-  const made = await invoke((...a) => void (obj = new target(...a)), req.args ?? []);
+  if (req.new === undefined && req.ops === undefined) return invoke(target, req.args ?? []);
+  // objs[0]: what the scenario made; objs[n]: what step n returned, when a later step calls into it
+  const objs = [];
+  const make = req.new === undefined ? target : (...a) => new target(...a);
+  const made = await invoke(make, req.args ?? [], objs);
   if ('err' in made) return made;
+  const ops = req.ops ?? [];
+  const kept = new Set(ops.filter((op) => Number.isInteger(op[2])).map((op) => op[2]));
   const steps = [];
-  for (const [method, args] of req.ops ?? []) {
-    const fn = obj[method];
-    steps.push(typeof fn === 'function' ? await invoke(fn.bind(obj), args) : { err: `chief:missing:${method}` });
+  for (const [n, [method, args, on = 0]] of ops.entries()) {
+    if (!Number.isInteger(on) || on < 0 || on >= objs.length) {
+      steps.push({ err: 'chief:protocol' });
+      objs.push(undefined);
+      continue;
+    }
+    const obj = objs[on];
+    const fn = obj == null ? undefined : obj[method];
+    const keep = kept.has(n + 1) ? [] : undefined;
+    steps.push(typeof fn === 'function' ? await invoke(fn.bind(obj), args, keep) : { err: `chief:missing:${method}` });
+    objs.push(keep ? keep[0] : undefined);
   }
   return { ok: steps };
 }

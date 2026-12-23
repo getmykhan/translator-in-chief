@@ -13,6 +13,7 @@ import (
 	"os"
 	"reflect"
 	"strconv"
+	"strings"
 	"time"
 
 	"canon/inventory"
@@ -36,29 +37,36 @@ var fns = map[string]call{
 		v, err := inventory.DoubleBig(toInt(a[0]))
 		return v, err
 	},
+	"inventory.stock": func(a []json.RawMessage) (any, error) { return inventory.Stock(toStr(a[0]), toInt(a[1])), nil },
+}
+
+// bin is a Bin's methods; split returns a table too, so a later step can call into the new Bin.
+func bin(b *inventory.Bin, err error) (map[string]call, error) {
+	if err != nil {
+		return nil, err
+	}
+	return map[string]call{
+		"add":    func(a []json.RawMessage) (any, error) { v, err := b.Add(toInt(a[0])); return v, err },
+		"remove": func(a []json.RawMessage) (any, error) { v, err := b.Remove(toInt(a[0])); return v, err },
+		"level":  func(a []json.RawMessage) (any, error) { return b.Level(), nil },
+		"split":  func(a []json.RawMessage) (any, error) { return bin(b.Split(), nil) },
+	}, nil
 }
 
 var classes = map[string]func(a []json.RawMessage) (map[string]call, error){
-	"inventory.Bin": func(a []json.RawMessage) (map[string]call, error) {
-		b, err := inventory.NewBin(toInt(a[0]))
-		if err != nil {
-			return nil, err
-		}
-		return map[string]call{
-			"add":    func(a []json.RawMessage) (any, error) { v, err := b.Add(toInt(a[0])); return v, err },
-			"remove": func(a []json.RawMessage) (any, error) { v, err := b.Remove(toInt(a[0])); return v, err },
-			"level":  func(a []json.RawMessage) (any, error) { return b.Level(), nil },
-		}, nil
-	},
+	"inventory.Bin":      func(a []json.RawMessage) (map[string]call, error) { return bin(inventory.NewBin(toInt(a[0]))) },
+	"inventory.open_bin": func(a []json.RawMessage) (map[string]call, error) { return bin(inventory.OpenBin(toInt(a[0]))) },
 }
 
 var listings = map[string]string{
 	"inventory": `{"functions": {
   "pack": [{"name": "total", "spec": {"int": [-20, 200]}}, {"name": "size", "spec": {"int": [-2, 30]}}],
   "reorder": [{"name": "stock", "spec": {"int": [-20, 200]}}, {"name": "minimum", "spec": {"int": [-20, 200]}}, {"name": "per_pack", "spec": {"int": [-2, 30]}}],
-  "double_big": [{"name": "n", "spec": {"int": [-20, 200]}}]
+  "double_big": [{"name": "n", "spec": {"int": [-20, 200]}}],
+  "stock": [{"name": "sku", "spec": {"str": {"chars": "alnum", "max": 6}}}, {"name": "qty", "spec": {"int": [-5, 50]}}],
+  "open_bin": [{"name": "capacity", "spec": {"int": [-2, 50]}}]
 }, "classes": {"Bin": {"new": [{"name": "capacity", "spec": {"int": [-2, 50]}}],
-  "methods": {"add": [{"name": "n", "spec": {"int": [-5, 30]}}], "remove": [{"name": "n", "spec": {"int": [-5, 30]}}], "level": []}}}}`,
+  "methods": {"add": [{"name": "n", "spec": {"int": [-5, 30]}}], "remove": [{"name": "n", "spec": {"int": [-5, 30]}}], "level": [], "split": []}}}}`,
 }
 
 // ---- plumbing: leave as is ----
@@ -149,6 +157,9 @@ func enc(x any) any {
 	if b, ok := x.([]byte); ok {
 		return map[string]any{"$bytes": base64.StdEncoding.EncodeToString(b)}
 	}
+	if t, ok := x.(time.Time); ok {
+		return map[string]any{"$time": t.Format(time.RFC3339Nano)}
+	}
 	v := reflect.ValueOf(x)
 	switch v.Kind() {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
@@ -188,6 +199,20 @@ func enc(x any) any {
 			return nil
 		}
 		return enc(v.Elem().Interface())
+	case reflect.Struct: // its public data: exported fields, named by their json tag, minus funcs
+		out := map[string]any{}
+		for i := 0; i < v.NumField(); i++ {
+			f := v.Type().Field(i)
+			name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+			if !f.IsExported() || name == "-" || f.Type.Kind() == reflect.Func {
+				continue
+			}
+			if name == "" {
+				name = f.Name
+			}
+			out[name] = enc(v.Field(i).Interface())
+		}
+		return out
 	}
 	panic(unencodable{v.Type().String()})
 }
@@ -231,38 +256,80 @@ type request struct {
 }
 
 func answer(unit string, req request) map[string]any {
-	if req.New == "" {
+	if req.New == "" && req.Ops == nil {
 		f, ok := fns[unit+"."+req.Fn]
 		if !ok {
 			return map[string]any{"err": "chief:missing:" + req.Fn}
 		}
 		return invoke(f, req.Args)
 	}
-	ctor, ok := classes[unit+"."+req.New]
-	if !ok {
-		return map[string]any{"err": "chief:missing:" + req.New}
+	// A scenario makes an object (a class, or what a function returns) and runs each step on it.
+	name := req.New
+	if name == "" {
+		name = req.Fn
 	}
-	var methods map[string]call
+	ctor, ok := classes[unit+"."+name]
+	if !ok {
+		return map[string]any{"err": "chief:missing:" + name}
+	}
+	var head map[string]call
 	made := invoke(func(a []json.RawMessage) (any, error) {
 		m, err := ctor(a)
-		methods = m
+		head = m
 		return nil, err
 	}, req.Args)
 	if _, failed := made["err"]; failed {
 		return made
 	}
-	steps := []any{}
-	for _, op := range req.Ops {
-		var pair [2]json.RawMessage
-		var name string
-		var args []json.RawMessage
-		if json.Unmarshal(op, &pair) != nil || json.Unmarshal(pair[0], &name) != nil || json.Unmarshal(pair[1], &args) != nil {
-			steps = append(steps, map[string]any{"err": "chief:panic"})
-		} else if m, ok := methods[name]; ok {
-			steps = append(steps, invoke(m, args))
-		} else {
-			steps = append(steps, map[string]any{"err": "chief:missing:" + name})
+	type step struct {
+		name string
+		args []json.RawMessage
+		on   int // 0: the object the scenario made; n: what step n returned
+		ok   bool
+	}
+	parsed := make([]step, len(req.Ops))
+	kept := map[int]bool{} // steps whose result a later step calls into
+	for i, op := range req.Ops {
+		var parts []json.RawMessage
+		s := step{}
+		if json.Unmarshal(op, &parts) == nil && len(parts) >= 2 &&
+			json.Unmarshal(parts[0], &s.name) == nil && json.Unmarshal(parts[1], &s.args) == nil {
+			s.ok = len(parts) < 3 || json.Unmarshal(parts[2], &s.on) == nil
+			if s.ok && len(parts) > 2 {
+				kept[s.on] = true
+			}
 		}
+		parsed[i] = s
+	}
+	objs := []map[string]call{head}
+	steps := []any{}
+	for i, s := range parsed {
+		var ans map[string]any
+		var got map[string]call
+		switch {
+		case !s.ok:
+			ans = map[string]any{"err": "chief:panic"}
+		case s.on < 0 || s.on >= len(objs):
+			ans = map[string]any{"err": "chief:protocol"}
+		default:
+			m, found := objs[s.on][s.name]
+			if !found {
+				ans = map[string]any{"err": "chief:missing:" + s.name}
+			} else if kept[i+1] { // keep the object instead of answering it
+				ans = invoke(func(a []json.RawMessage) (any, error) {
+					v, err := m(a)
+					got, _ = v.(map[string]call)
+					return nil, err
+				}, s.args)
+				if _, failed := ans["err"]; !failed {
+					ans = map[string]any{"ok": map[string]any{"$obj": true}}
+				}
+			} else {
+				ans = invoke(m, s.args)
+			}
+		}
+		steps = append(steps, ans)
+		objs = append(objs, got)
 	}
 	return map[string]any{"ok": steps}
 }

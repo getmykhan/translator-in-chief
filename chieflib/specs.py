@@ -134,7 +134,10 @@ def gen_calls(unit: dict, texts=(), tests=()) -> list:
                 for _ in range(r.randint(lo, hi)):
                     m, mspec = r.choice(methods)
                     ops.append([m, [gen(s, r) for s in mspec]])
-                calls.append({"new": name, "args": [gen(s, r) for s in fs.get("new", [])], "ops": ops})
+                if "args" in fs and "new" not in fs:  # a function entry: run the steps on what it returns
+                    calls.append({"fn": name, "args": [gen(s, r) for s in fs["args"]], "ops": ops})
+                else:
+                    calls.append({"new": name, "args": [gen(s, r) for s in fs.get("new", [])], "ops": ops})
             else:
                 calls.append({"fn": name, "args": [gen(s, r) for s in fs.get("args", [])]})
         if texts and "methods" not in fs and fs.get("count", count):  # count 0 turns off every generated call
@@ -264,7 +267,11 @@ def twists(calls: list, nums: set, strs: set, name_of, cap: int = TWISTS) -> lis
     def copies(node):
         if isinstance(node, dict):
             for k, v in node.items():
-                if k not in NAMES:
+                if k == "ops" and isinstance(v, list):  # a step keeps its method and the step it calls into
+                    for i, op in enumerate(v):
+                        if isinstance(op, list) and len(op) > 1:
+                            yield from ({**node, k: v[:i] + [[op[0], w, *op[2:]]] + v[i + 1:]} for w in copies(op[1]))
+                elif k not in NAMES:
                     yield from ({**node, k: w} for w in copies(v))
         elif isinstance(node, list):
             for i, v in enumerate(node):

@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Upgrading: run `chief record` on any unit whose JavaScript or TypeScript source returns class instances. Chief now sends only their public fields, so the gate fails on those units until you do. If a unit skips a function because it returns an object, drop the skip and record again.
+
+### Added
+
+- Chief records objects that functions hand back. A class instance travels as its public fields: names that do not start with `_`, minus methods. Python reads attributes and `__slots__`, JavaScript and TypeScript read own fields, and the Go driver template sends a struct's exported fields under their `json` tags. Before, Python refused such a value, and a port could only skip the function.
+- A scenario can start from what a function returns: `{"fn": "open_ledger", "args": [...], "ops": [...]}`, generated from a function entry with `"methods"`. A step can also call into what an earlier step returned, `[method, args, n]`, so a factory's product gets checked through its own methods. The Python and Node drivers and the Go and Rust templates handle both.
+
+### Changed
+
+- When chief looks for an input that shows a source change, it varies a scenario step's arguments, never its method or the step it calls into.
+- The Go driver template sends `time.Time` as `$time`. The C template answers `chief:missing` for a function scenario instead of the function's plain result.
+
 ## [0.7.2] - 2026-12-18
 
 ### Changed

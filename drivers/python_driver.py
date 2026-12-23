@@ -140,7 +140,32 @@ def enc(x):
         return {"$map": [[enc(k), enc(v)] for k, v in x.items()]}
     if isinstance(x, (bytes, bytearray)):
         return {"$bytes": base64.b64encode(bytes(x)).decode()}
+    if (hasattr(x, "__dict__") or slot_names(x)) and not (inspect.isroutine(x) or inspect.isclass(x) or inspect.ismodule(x)):
+        return {k: enc(v) for k, v in fields(x).items()}
     raise TypeError(type(x).__name__)
+
+
+def slot_names(x):
+    names = []
+    for t in type(x).__mro__:
+        s = t.__dict__.get("__slots__", ())
+        names += [s] if isinstance(s, str) else list(s)
+    return names
+
+
+def fields(x):
+    """An object's public data: attributes that do not start with _, minus functions and classes."""
+    out = {}
+    for n in dict.fromkeys([*(vars(x) if hasattr(x, "__dict__") else ()), *slot_names(x)]):
+        if n.startswith("_"):
+            continue
+        try:
+            v = getattr(x, n)
+        except AttributeError:  # a slot never set
+            continue
+        if not (inspect.isroutine(v) or inspect.isclass(v)):
+            out[n] = v
+    return out
 
 
 def dec(x):
@@ -175,7 +200,8 @@ class Clock:
     ns = 0
 
 
-def invoke(fn, args):
+def invoke(fn, args, keep=None):
+    """Call fn and answer its result. With keep, store the result there instead: a later step calls into it."""
     start = time.perf_counter_ns()
     try:
         out = fn(*dec(args))
@@ -187,6 +213,9 @@ def invoke(fn, args):
         return {"err": type(e).__name__}
     finally:
         Clock.ns += time.perf_counter_ns() - start
+    if keep is not None:
+        keep.append(out)
+        return {"ok": {"$obj": True}}
     try:
         return {"ok": enc(out)}
     except Exception as e:  # enc names the type it cannot carry; anything else (an int too long for str()) by class
@@ -198,16 +227,25 @@ def call(mod, req):
     target = getattr(mod, name, None)
     if target is None:
         return {"err": f"chief:missing:{name}"}
-    if "new" not in req:
+    if "new" not in req and "ops" not in req:
         return invoke(target, req.get("args", []))
-    box = []  # the constructed object stays out of the encoder
-    made = invoke(lambda *a: box.append(target(*a)), req.get("args", []))
+    objs = []  # objs[0]: what the scenario made; objs[n]: what step n returned, when a later step calls into it
+    made = invoke(target, req.get("args", []), objs)
     if "err" in made:
         return made
+    ops = req.get("ops", [])
+    kept = {op[2] for op in ops if len(op) > 2 and isinstance(op[2], int)}
     steps = []
-    for method, args in req.get("ops", []):
-        bound = getattr(box[0], method, None)
-        steps.append(invoke(bound, args) if bound else {"err": f"chief:missing:{method}"})
+    for n, op in enumerate(ops, 1):
+        method, args, on = op[0], op[1], op[2] if len(op) > 2 else 0
+        if not isinstance(on, int) or isinstance(on, bool) or not 0 <= on < len(objs):
+            steps.append({"err": "chief:protocol"})
+            objs.append(None)
+            continue
+        bound = getattr(objs[on], method, None)
+        keep = [] if n in kept else None
+        steps.append(invoke(bound, args, keep) if bound else {"err": f"chief:missing:{method}"})
+        objs.append(keep[0] if keep else None)
     return {"ok": steps}
 
 

@@ -269,18 +269,18 @@ class DriverLimitTest(unittest.TestCase):
         return run(list(args), self.repo)
 
     def test_a_value_chief_cannot_record_keeps_the_gate_red(self):
-        (self.repo / "py/graph.py").write_text("class _Graph: pass\ndef build(n: int):\n    return _Graph()\n")
+        (self.repo / "py/graph.py").write_text("def build(n: int):\n    return (i for i in range(n))\n")
         (self.repo / "js/graph.mjs").write_text("export const build = (n) => () => n;\n")
         self.chief("init", "--canonical", "javascript", "--sources", "py")
         code, out = self.chief("add", "py/graph.py", "--target", "js/graph.mjs")
         self.assertEqual(code, 0, out)
         code, out = self.chief("record", "graph")
         self.assertEqual(code, 0, out)
-        self.assertIn("chief:unencodable:_Graph", out)
+        self.assertIn("chief:unencodable:generator", out)
         code, out = self.chief("status")
         self.assertEqual(code, 1, out)
         self.assertIn("graph: ", out)
-        self.assertIn("driver limits, e.g. build -> chief:unencodable:_Graph", out)
+        self.assertIn("driver limits, e.g. build -> chief:unencodable:generator", out)
 
     def test_recorded_code_never_sees_inherited_cloud_credentials(self):
         (self.repo / "py/creds.py").write_text(
