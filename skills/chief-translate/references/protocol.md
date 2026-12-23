@@ -23,7 +23,7 @@ Any language joins Translator in Chief by shipping a driver: a program that read
 ```
 
 - `ok` holds the return value. Functions that return nothing answer `{"ok": null}`.
-- `err` holds the kind of error raised: the source's exception class name. Kinds starting with `chief:` are driver limits (`chief:missing:name`, `chief:unencodable:Type`, `chief:protocol` when the driver could not read the request line because it was oversized or malformed). Those three mean the driver never saw the code's answer, so a port that fails the same way would match: `chief status` and `chief gate` refuse any recorded case that holds one. `chief:panic` records a real crash and stays allowed.
+- `err` holds the kind of error raised: the source's exception class name. Kinds starting with `chief:` are driver limits (`chief:missing:name`, `chief:unencodable:Type`, `chief:protocol` when the driver could not read the request line because it was oversized or malformed, `chief:too-large` when the answer's JSON passes 1 MB or the code ran out of memory building it). Those mean the driver never saw or never sent the code's answer, so a port that fails the same way would match: `chief status` and `chief gate` refuse any recorded case that holds one. `chief record` leaves an input that answers `chief:too-large` out of the cases and names it, and chief reads any driver line past 1 MB as `chief:too-large`. `chief:panic` records a real crash and stays allowed.
 - A scenario answers `{"ok": [step answers]}`, or `{"err": kind}` when making the object fails (the constructor or the function raised).
 - Flush stdout after every answer line, so a caller can stream.
 - After the last answer, a driver may write `{"$elapsed_ns": n}`: nanoseconds spent inside calls, used for speed reports.

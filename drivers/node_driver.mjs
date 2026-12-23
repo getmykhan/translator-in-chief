@@ -10,6 +10,14 @@ import { pathToFileURL } from 'node:url';
 
 const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 const out = (obj) => process.stdout.write(JSON.stringify(obj) + '\n');
+// chief records no answer past 1 MB of JSON; a string too long to build says the same
+const TOO_LARGE = 1 << 20, TOO_LARGE_ERR = 'chief:too-large';
+const tooLong = (e) => e instanceof RangeError && e.message === 'Invalid string length';
+const answer = (obj) => {
+  let line = '';
+  try { line = JSON.stringify(obj); } catch (e) { if (!tooLong(e)) throw e; }
+  process.stdout.write((line && line.length <= TOO_LARGE ? line : JSON.stringify({ err: TOO_LARGE_ERR })) + '\n');
+};
 // Prints from the code under test must not corrupt the protocol.
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = (...a) => console.error(...a);
 
@@ -101,7 +109,7 @@ async function invoke(fn, args, keep) {
   try {
     result = await fn(...dec(args));
   } catch (e) {
-    return { err: kind(e) };
+    return { err: tooLong(e) ? TOO_LARGE_ERR : kind(e) };
   } finally {
     elapsedNs += process.hrtime.bigint() - start;
   }
@@ -173,7 +181,7 @@ if (process.env.CHIEF_MODE === 'list') {
   out(listing(mod));
 } else {
   for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
-    if (line.trim()) out(await call(mod, JSON.parse(line)));
+    if (line.trim()) answer(await call(mod, JSON.parse(line)));
   }
   out({ $elapsed_ns: Number(elapsedNs) });
 }

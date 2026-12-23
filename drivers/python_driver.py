@@ -209,6 +209,8 @@ def invoke(fn, args, keep=None):
             out = asyncio.run(out)
     except RecursionError:
         return {"err": "RecursionError"}
+    except MemoryError:  # how much memory a machine has is not the code's behavior
+        return {"err": TOO_LARGE_ERR}
     except Exception as e:  # the exception class name is the recorded behavior
         return {"err": type(e).__name__}
     finally:
@@ -218,6 +220,8 @@ def invoke(fn, args, keep=None):
         return {"ok": {"$obj": True}}
     try:
         return {"ok": enc(out)}
+    except MemoryError:
+        return {"err": TOO_LARGE_ERR}
     except Exception as e:  # enc names the type it cannot carry; anything else (an int too long for str()) by class
         return {"err": f"chief:unencodable:{e if isinstance(e, TypeError) else type(e).__name__}"}
 
@@ -301,6 +305,17 @@ def listing(mod):
     return out
 
 
+TOO_LARGE, TOO_LARGE_ERR = 1 << 20, "chief:too-large"  # chief records no answer past 1 MB of JSON
+
+
+def answer(result):
+    try:
+        line = json.dumps(result)
+    except MemoryError:
+        line = ""
+    return line if 0 < len(line) <= TOO_LARGE else json.dumps({"err": TOO_LARGE_ERR})
+
+
 def main():
     real_stdout = sys.stdout
     sys.stdout = sys.stderr  # prints from the code under test must not corrupt the protocol
@@ -310,7 +325,7 @@ def main():
         return
     for line in sys.stdin:
         if line.strip():
-            real_stdout.write(json.dumps(call(mod, json.loads(line))) + "\n")
+            real_stdout.write(answer(call(mod, json.loads(line))) + "\n")
             real_stdout.flush()
     real_stdout.write(json.dumps({"$elapsed_ns": Clock.ns}) + "\n")
 

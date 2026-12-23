@@ -18,6 +18,10 @@ Upgrading: run `chief record` on any unit whose JavaScript or TypeScript source 
 - When chief looks for an input that shows a source change, it varies a scenario step's arguments, never its method or the step it calls into.
 - The Go driver template sends `time.Time` as `$time`. The C template answers `chief:missing` for a function scenario instead of the function's plain result.
 
+### Fixed
+
+- `chief record` no longer dies when one input's answer is huge. On humanize, a number from the team's tests landed in `intcomma`'s precision argument and asked for a billion decimals, and the run ran out of memory. An answer past 1 MB of JSON, or one that runs out of memory, now answers `chief:too-large`, and `chief record` leaves that input out and names it.
+
 ## [0.7.2] - 2026-12-18
 
 ### Changed
